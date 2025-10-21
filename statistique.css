@@ -1,0 +1,117 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #f4f8ff;
+    color: #0a2a5f;
+}
+
+header {
+    background-color: #0a2a5f;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+nav a.active {
+    border-bottom: 2px solid #00bfff;
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-filled {
+    background-color: #00bfff;
+    color: #0a2a5f;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.stats-hero {
+    text-align: center;
+    padding: 80px 20px;
+    background: linear-gradient(to bottom, #0a2a5f, #1e4fa3);
+    color: white;
+}
+
+.stats-boxes {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding: 60px 20px;
+    flex-wrap: wrap;
+}
+
+.stat-card {
+    background-color: white;
+    padding: 30px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    width: 250px;
+    text-align: center;
+}
+
+.stat-card h2 {
+    font-size: 32px;
+    margin-bottom: 10px;
+    color: #00bfff;
+}
+
+.top-artists {
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.top-artists h2 {
+    font-size: 24px;
+    margin-bottom: 20px;
+}
+
+.top-artists ul {
+    list-style: none;
+    padding: 0;
+    font-size: 18px;
+}
+
+.top-artists li {
+    margin: 10px 0;
+}
+
+footer {
+    background-color: #0a2a5f;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.socials {
+    margin-top: 10px;
+}
+
+.socials a {
+    margin: 0 10px;
+    color: #00bfff;
+    text-decoration: none;
+}

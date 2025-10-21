@@ -1,0 +1,138 @@
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #f4f8ff;
+    color: #0a2a5f;
+}
+
+header {
+    background-color: #0a2a5f;
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+}
+
+.logo {
+    font-size: 24px;
+    font-weight: bold;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+nav a.active {
+    border-bottom: 2px solid #00bfff;
+}
+
+.auth-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.btn-filled {
+    background-color: #00bfff;
+    color: #0a2a5f;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.btn-outline {
+    border: 2px solid #00bfff;
+    color: #00bfff;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.bet-hero {
+    text-align: center;
+    padding: 80px 20px;
+    background: linear-gradient(to bottom, #0a2a5f, #1e4fa3);
+    color: white;
+}
+
+.bet-search {
+    padding: 40px 20px;
+    text-align: center;
+}
+
+.bet-search input {
+    width: 80%;
+    padding: 12px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    margin-bottom: 20px;
+}
+
+.filters button {
+    margin: 5px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 5px;
+    background-color: #00bfff;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.bet-list {
+    max-width: 600px;
+    margin: auto;
+    padding: 20px;
+}
+
+.bet-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background-color: white;
+    padding: 15px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+}
+
+.bet-item .odds {
+    font-weight: bold;
+    color: #00bfff;
+}
+
+.bet-item button {
+    background-color: #00bfff;
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+footer {
+    background-color: #0a2a5f;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.socials {
+    margin-top: 10px;
+}
+
+.socials a {
+    margin: 0 10px;
+    color: #00bfff;
+    text-decoration: none;
+}
