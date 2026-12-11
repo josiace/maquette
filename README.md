@@ -28,6 +28,17 @@ python manage.py test
 - Gunicorn + whitenoise : `gunicorn elite.wsgi:application`.
 - Cookies de session et CSRF en `Secure` / `HttpOnly` automatiquement quand `DEBUG=False`.
 
+## Déploiement sur Render
+
+1. Pousser cette branche, puis sur Render : **New + → Blueprint**, choisir le dépôt — le fichier `render.yaml` préconfigure le service (gunicorn, `collectstatic`, `migrate`, health check `/health/`).
+2. Renseigner les variables demandées :
+   - `DATABASE_URL` : chaîne Neon avec `?sslmode=require`
+   - `CLOUDINARY_URL` : `cloudinary://<key>:<secret>@<cloud>` (obligatoire en prod, sinon les photos ne survivront pas au disque éphémère)
+   - `SITE_URL` : `https://<nom-du-service>.onrender.com` (utilisé dans les messages WhatsApp)
+   - `SECRET_KEY` : générée automatiquement par le blueprint
+3. Le domaine `*.onrender.com` est ajouté automatiquement à `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` via la variable `RENDER_EXTERNAL_HOSTNAME` fournie par Render (rendre inutile toute config pour un domaine personnalisé : définir `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` explicitement).
+4. Après le premier déploiement, créer l'administrateur via **Render Shell** : `python manage.py createsuperuser`.
+
 ## Fonctionnement
 
 - Connexion étudiant : téléphone (+223XXXXXXXX) + code d'accès à 8 caractères (aucun compte Django).

@@ -7,6 +7,7 @@ app_name = "vote"
 
 urlpatterns = [
     path("", views.accueil, name="accueil"),
+    path("health/", views.sante, name="sante"),
     path("connexion/", views.login, name="login"),
     path("deconnexion/", views.logout, name="logout"),
     path("vote/", views.categorie_courante, name="categorie_courante"),

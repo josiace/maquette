@@ -210,6 +210,11 @@ class FrontTests(TestCase):
             {"phone": "76123456", "access_code": self.student.access_code},
         )
 
+    def test_health_check_sans_base(self):
+        reponse = self.client.get(reverse("vote:sante"))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertEqual(reponse.json(), {"status": "ok"})
+
     def test_accueil_rend_avec_og_sans_noindex(self):
         reponse = self.client.get(reverse("vote:accueil"))
         self.assertEqual(reponse.status_code, 200)

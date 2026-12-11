@@ -44,6 +44,13 @@ def _categories_ouvertes():
     return list(Category.objects.filter(status="open").order_by("position", "id"))
 
 
+def sante(request):
+    """Health check léger pour Render (aucun accès base de données)."""
+    from django.http import JsonResponse
+
+    return JsonResponse({"status": "ok"})
+
+
 def accueil(request):
     """Page d'accueil : état du vote (ouvert/clos), compte à rebours, catégories."""
     ouvert = not services.vote_ferme() and Category.objects.filter(status="open").exists()
