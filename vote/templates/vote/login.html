@@ -1,12 +1,23 @@
 {% extends "vote/base.html" %}
-{% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block titre %}Connexion — Vote Élite{% endblock %}
 {% block contenu %}
-<h1>Connexion</h1>
-<p>Entrez votre numéro de téléphone et le code d'accès reçu par WhatsApp.</p>
-<form method="post">
-  {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Se connecter</button>
-</form>
+<article class="carte carte-vip" data-cartevip{% if form.errors %} data-erreur{% endif %}>
+  <p class="sur-titre">Invitation</p>
+  <h1>Accès réservé</h1>
+  <p class="texte-2">Entrez votre numéro de téléphone et le code reçu par WhatsApp.</p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <p>
+      <label for="id_phone">Téléphone</label>
+      {{ form.phone }}
+      {% for erreur in form.phone.errors %}<span class="erreur-texte">{{ erreur }}</span>{% endfor %}
+    </p>
+    <p>
+      <label for="id_access_code">Code d'accès</label>
+      {{ form.access_code }}
+      {% for erreur in form.access_code.errors %}<span class="erreur-texte">{{ erreur }}</span>{% endfor %}
+    </p>
+    <button type="submit" class="bouton-or">Se connecter</button>
+  </form>
+</article>
 {% endblock %}

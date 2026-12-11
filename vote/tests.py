@@ -179,17 +179,92 @@ class VoteTests(TestCase):
         )
         self.se_connecter()
         page = self.client.get(reverse("vote:voter", args=[self.category.pk]))
-        self.assertContains(page, '<img src="')
+        self.assertContains(page, '<img class="nommine-photo"')
         self.assertContains(page, nominee_photo.photo.url)
         # Le nominé sans photo n'affiche pas d'image.
         page = self.client.get(reverse("vote:voter", args=[self.category.pk]))
-        self.assertEqual(page.content.decode().count("<img src="), 1)
+        self.assertEqual(page.content.decode().count("nommine-photo"), 1)
 
     def test_noindex_sur_pages_privees(self):
         reponse = self.client.get(reverse("vote:login"))
         self.assertContains(reponse, 'name="robots" content="noindex"')
         reponse = self.client.get(reverse("vote:accueil"))
         self.assertNotContains(reponse, 'name="robots"')
+
+
+class FrontTests(TestCase):
+    """Rendu des pages, SEO (OG/noindex), progression et sécurité de session."""
+
+    def setUp(self):
+        cache.clear()
+        self.student = Student.objects.create(
+            full_name="Aminata Traoré", phone=normaliser_telephone("76123456")
+        )
+        self.categorie_a = Category.objects.create(title="Prix A", status="open", position=1)
+        self.categorie_b = Category.objects.create(title="Prix B", status="open", position=2)
+        self.nominee = Nominee.objects.create(category=self.categorie_a, name="Boubacar Sidibé")
+
+    def se_connecter(self):
+        return self.client.post(
+            reverse("vote:login"),
+            {"phone": "76123456", "access_code": self.student.access_code},
+        )
+
+    def test_accueil_rend_avec_og_sans_noindex(self):
+        reponse = self.client.get(reverse("vote:accueil"))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, 'property="og:title"')
+        self.assertContains(reponse, 'name="twitter:card"')
+        self.assertContains(reponse, 'name="description"')
+        self.assertContains(reponse, "og-elite.png")
+        self.assertNotContains(reponse, 'name="robots"')
+
+    def test_noindex_sur_toutes_les_autres_pages(self):
+        self.se_connecter()
+        urls = [
+            reverse("vote:login"),
+            reverse("vote:voter", args=[self.categorie_a.pk]),
+            reverse("vote:termine"),
+            reverse("vote:vote_confirme"),
+        ]
+        for url in urls:
+            reponse = self.client.get(url)
+            self.assertEqual(reponse.status_code, 200, url)
+            self.assertContains(reponse, 'name="robots" content="noindex"', msg_prefix=url)
+
+    def test_progression_categories_ouvertes(self):
+        self.se_connecter()
+        # Première catégorie ouverte : 1 / 2.
+        page = self.client.get(reverse("vote:voter", args=[self.categorie_a.pk]))
+        self.assertContains(page, "Catégorie <span class=\"etapes-courant\">1</span>")
+        self.assertContains(page, "/ <span class=\"etapes-total\">2</span>")
+        # Après le vote, la suivante : 2 / 2.
+        self.client.post(
+            reverse("vote:voter", args=[self.categorie_a.pk]), {"nominee": self.nominee.pk}
+        )
+        page = self.client.get(reverse("vote:voter", args=[self.categorie_b.pk]))
+        self.assertContains(page, "Catégorie <span class=\"etapes-courant\">2</span>")
+        self.assertContains(page, "/ <span class=\"etapes-total\">2</span>")
+
+    def test_session_invalidee_apres_regeneration_code(self):
+        self.se_connecter()
+        # L'étudiant est connecté et accède au vote.
+        reponse = self.client.get(reverse("vote:categorie_courante"))
+        self.assertEqual(reponse.status_code, 302)
+        # Régénération du code (comme via l'action admin) : session invalidée.
+        self.student.access_code = "NOUVEAU1"
+        self.student.save(update_fields=["access_code"])
+        reponse = self.client.get(reverse("vote:categorie_courante"))
+        self.assertRedirects(reponse, reverse("vote:login"))
+        self.assertNotIn("student_id", self.client.session)
+
+    def test_accueil_votes_clos_avec_cadenas(self):
+        reglages = EventSettings.charger()
+        reglages.voting_closes_at = timezone.now() - timezone.timedelta(hours=1)
+        reglages.save()
+        reponse = self.client.get(reverse("vote:accueil"))
+        self.assertContains(reponse, "LES VOTES SONT CLOS")
+        self.assertContains(reponse, "cadenas")
 
 
 class AdminTests(TestCase):

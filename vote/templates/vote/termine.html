@@ -1,8 +1,11 @@
 {% extends "vote/base.html" %}
-{% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block titre %}Merci — Vote Élite{% endblock %}
 {% block contenu %}
-<h1>Merci !</h1>
-<p>Vous avez voté dans toutes les catégories actuellement ouvertes. Revenez plus tard si de nouvelles catégories s'ouvrent.</p>
-<p><a href="{% url 'vote:logout' %}">Se déconnecter</a></p>
+<article class="confirmation">
+  <span class="etoile-fin" aria-hidden="true">★</span>
+  <h1 class="titre-or">Merci !</h1>
+  <p>Votre participation est enregistrée, en toute anonymat.</p>
+  <p class="texte-2">Résultats révélés lors du gala.</p>
+  <p><a class="lien-discret" href="{% url 'vote:logout' %}">Se déconnecter</a></p>
+</article>
 {% endblock %}

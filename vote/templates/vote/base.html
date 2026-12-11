@@ -3,30 +3,48 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  {% block meta %}{% endblock %}
+  {% block meta %}<meta name="robots" content="noindex">{% endblock %}
+  <meta name="theme-color" content="#07070a">
+  {% block og %}{% endblock %}
   <title>{% block titre %}Vote de la promotion Élite{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+  {# CSS critique minimal : rendu correct même si elite.css tarde #}
   <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    h1 { font-size: 1.5rem; } h2 { font-size: 1.2rem; }
-    ul { list-style: none; padding: 0; }
-    li { padding: .5rem; border: 1px solid #ddd; margin-bottom: .5rem; border-radius: .4rem; }
-    label { display: block; margin-bottom: .25rem; }
-    input[type=text] { width: 100%; padding: .5rem; margin-bottom: 1rem; box-sizing: border-box; }
-    button { padding: .6rem 1.2rem; }
-    .messages li { border-radius: .4rem; }
-    .success { border-color: #4caf50; background: #e8f5e9; }
-    .error { border-color: #f44336; background: #ffebee; }
-    .progress { color: #666; }
+    :root { --fond: #07070a; --or: #d4af37; --or-clair: #f6e7a8; --or-fonce: #8a6d1a; --texte: #fff; --texte-2: #b9b3a0; --easing: cubic-bezier(0.22, 1, 0.36, 1); }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fond); color: var(--texte); font-family: Montserrat, system-ui, sans-serif; line-height: 1.5; }
+    h1, h2 { font-family: Lora, Georgia, serif; }
+    .conteneur { max-width: 40rem; margin: 0 auto; padding: 1.25rem; }
+    a, button { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 2px solid var(--or); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
+  {% load static %}
+  <link rel="stylesheet" href="{% static 'vote/elite.css' %}">
+  <script src="{% static 'vote/elite.js' %}" defer></script>
 </head>
 <body>
-  {% if messages %}
-    <ul class="messages">
-      {% for message in messages %}
-        <li class="{{ message.tags }}">{{ message }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-  {% block contenu %}{% endblock %}
+  <div class="lueur-fond" aria-hidden="true"></div>
+  <div class="particules" aria-hidden="true">
+    {% for _ in "x"|ljust:"24" %}<span class="particule"></span>{% endfor %}
+  </div>
+
+  <div class="conteneur">
+    <div class="messages" aria-live="polite">
+      {% if messages %}
+        {% for message in messages %}
+          <p class="message {{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    {% block contenu %}{% endblock %}
+
+    <footer class="pied">
+      <p>Vote de la promotion Élite · votes anonymes · résultats révélés lors du gala</p>
+    </footer>
+  </div>
 </body>
 </html>

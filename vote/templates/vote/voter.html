@@ -1,22 +1,41 @@
 {% extends "vote/base.html" %}
-{% block meta %}<meta name="robots" content="noindex">{% endblock %}
 {% block titre %}{{ category.title }} — Vote Élite{% endblock %}
 {% block contenu %}
-<h1>{{ category.title }}</h1>
-{% if category.description %}<p>{{ category.description }}</p>{% endif %}
-{% if category.kind == "poll" %}<p class="progress">Sondage</p>{% endif %}
-<form method="post">
-  {% csrf_token %}
-  {{ form.nominee.errors }}
-  {% for nominee in category.nominees.all %}
-    <label>
-      <input type="radio" name="nominee" value="{{ nominee.pk }}" required>
-      <strong>{{ nominee.name }}</strong>
-      {% if nominee.tagline %}<br><em>{{ nominee.tagline }}</em>{% endif %}
-      {% if nominee.photo %}<br><img src="{{ nominee.photo.url }}" alt="{{ nominee.name }}" width="80">{% endif %}
-    </label>
-  {% endfor %}
-  <p><button type="submit">Voter définitivement</button></p>
-</form>
-<p><a href="{% url 'vote:logout' %}">Se déconnecter</a></p>
+<article>
+  <header class="etapes">
+    <p class="etapes-libelle">Catégorie <span class="etapes-courant">{{ etape }}</span> / <span class="etapes-total">{{ total_etapes }}</span></p>
+    <div class="barre-progression" role="progressbar" aria-valuenow="{{ progression }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progression du vote">
+      <span class="barre-remplie" style="--progression: {{ progression }}%"></span>
+    </div>
+  </header>
+
+  <h1 class="titre-or">{{ category.title }}</h1>
+  {% if category.description %}<p class="texte-2">{{ category.description }}</p>{% endif %}
+
+  <form method="post" data-vote-form>
+    {% csrf_token %}
+    {{ form.nominee.errors }}
+    <div class="grille-nomines">
+      {% for nominee in category.nominees.all %}
+        <label class="carte nommine">
+          <input type="radio" name="nominee" value="{{ nominee.pk }}" required>
+          {% if nominee.photo %}
+            <img class="nommine-photo" src="{{ nominee.photo.url }}" alt="{{ nominee.name }}" width="96" height="96" loading="lazy">
+          {% else %}
+            <span class="nommine-initiale" aria-hidden="true">{{ nominee.name|slice:":1" }}</span>
+          {% endif %}
+          <span class="nommine-nom">{{ nominee.name }}</span>
+          {% if nominee.tagline %}<span class="texte-2">{{ nominee.tagline }}</span>{% endif %}
+          <span class="nommine-etoile" aria-hidden="true">★</span>
+        </label>
+      {% endfor %}
+    </div>
+
+    {# Bouton accessible par défaut (sans JS ni prefers-reduced-motion) #}
+    <p class="action-centre">
+      <button type="submit" class="bouton-or" data-bouton-classique>Confirmer mon vote</button>
+    </p>
+  </form>
+  <p><a class="lien-discret" href="{% url 'vote:logout' %}">Se déconnecter</a></p>
+</article>
 {% endblock %}

@@ -1,4 +1,6 @@
 """Vues côté étudiant : connexion, vote, résultats, et vue staff de résultats."""
+import hashlib
+
 from django.contrib import messages
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -7,23 +9,57 @@ from django.views.decorators.http import require_http_methods
 
 from . import services
 from .forms import LoginForm, VoteForm
-from .models import Category, Student
+from .models import Category, EventSettings, Student
 
 # Clé de session contenant l'identifiant de l'étudiant connecté.
 SESSION_STUDENT = "student_id"
+# Empreinte SHA-256 du code d'accès stockée en session : si le code est
+# régénéré, l'empreinte ne correspond plus et la session est invalidée.
+SESSION_EMPREINTE = "code_fingerprint"
+
+
+def _empreinte_code(code: str) -> str:
+    return hashlib.sha256(code.encode()).hexdigest()
 
 
 def _student_connecte(request):
-    """Retourne l'étudiant connecté via session, ou None."""
+    """Retourne l'étudiant connecté via session, ou None.
+
+    Si l'empreinte du code d'accès en session ne correspond plus au code
+    actuel de l'étudiant (code régénéré), la session est vidée : déconnexion.
+    """
     student_id = request.session.get(SESSION_STUDENT)
     if not student_id:
         return None
-    return Student.objects.filter(pk=student_id).first()
+    student = Student.objects.filter(pk=student_id).first()
+    if student is None:
+        return None
+    if request.session.get(SESSION_EMPREINTE) != _empreinte_code(student.access_code):
+        request.session.flush()
+        return None
+    return student
+
+
+def _categories_ouvertes():
+    return list(Category.objects.filter(status="open").order_by("position", "id"))
 
 
 def accueil(request):
-    """Page d'accueil : état du vote et lien vers la connexion."""
-    return render(request, "vote/accueil.html")
+    """Page d'accueil : état du vote (ouvert/clos), compte à rebours, catégories."""
+    ouvert = not services.vote_ferme() and Category.objects.filter(status="open").exists()
+    contexte = {
+        "ouvert": ouvert,
+        "clos": services.vote_ferme(),
+        "fin_vote": fin_vote_iso(),
+        "categories": Category.objects.filter(status="open").order_by("position", "id"),
+    }
+    return render(request, "vote/accueil.html", contexte)
+
+
+def fin_vote_iso():
+    """Date de fin du vote au format ISO 8601 pour le compte à rebours JS."""
+    fin = EventSettings.charger().voting_closes_at
+    return fin.isoformat() if fin else ""
 
 
 @require_http_methods(["GET", "POST"])
@@ -47,6 +83,7 @@ def login(request):
                     student.code_used = True
                     student.save(update_fields=["code_used"])
                     request.session[SESSION_STUDENT] = student.pk
+                    request.session[SESSION_EMPREINTE] = _empreinte_code(student.access_code)
                     # Rotation de la clé de session après connexion.
                     request.session.cycle_key()
                     return redirect("vote:categorie_courante")
@@ -108,9 +145,44 @@ def voter(request, pk):
             messages.error(request, str(erreur))
             return redirect("vote:categorie_courante")
         messages.success(request, "Votre vote a bien été enregistré.")
-        return redirect("vote:categorie_courante")
+        return redirect("vote:vote_confirme")
 
-    return render(request, "vote/voter.html", {"category": category, "form": form})
+    # Progression calculée côté serveur : position de la catégorie parmi les
+    # catégories ouvertes et nombre de catégories ouvertes déjà votées.
+    ouvertes = _categories_ouvertes()
+    deja_votees = set(student.participations.values_list("category_id", flat=True))
+    etape = ouvertes.index(category) + 1 if category in ouvertes else 0
+    votees_ouvertes = len(deja_votees & {c.id for c in ouvertes})
+    contexte = {
+        "category": category,
+        "form": form,
+        "etape": etape,
+        "total_etapes": len(ouvertes),
+        "progression": round(votees_ouvertes * 100 / len(ouvertes)) if ouvertes else 0,
+    }
+    return render(request, "vote/voter.html", contexte)
+
+
+def vote_confirme(request):
+    """Écran de confirmation animé, puis passage à la catégorie suivante."""
+    student = _student_connecte(request)
+    if student is None:
+        return redirect("vote:login")
+    deja_votees = set(student.participations.values_list("category_id", flat=True))
+    prochaine = (
+        Category.objects.filter(status="open")
+        .exclude(id__in=deja_votees)
+        .order_by("position", "id")
+        .first()
+    )
+    prochaine_url = (
+        reverse("vote:voter", args=[prochaine.pk]) if prochaine else reverse("vote:termine")
+    )
+    return render(
+        request,
+        "vote/vote_confirme.html",
+        {"prochaine_url": prochaine_url, "prochaine_titre": prochaine.title if prochaine else ""},
+    )
 
 
 def termine(request):

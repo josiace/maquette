@@ -1,0 +1,23 @@
+{% extends "vote/base.html" %}
+{% block meta %}
+  <meta name="robots" content="noindex">
+  {% if prochaine_url %}<meta http-equiv="refresh" content="2;url={{ prochaine_url }}">{% endif %}
+{% endblock %}
+{% block titre %}Vote enregistré — Élite{% endblock %}
+{% block contenu %}
+<article class="confirmation">
+  <div class="confirmation-cercle" role="img" aria-label="Vote enregistré">
+    <span class="confirmation-coche">✓</span>
+    <span class="etincelle e1"></span>
+    <span class="etincelle e2"></span>
+    <span class="etincelle e3"></span>
+  </div>
+  <h1>Vote enregistré · Anonyme</h1>
+  {% if prochaine_titre %}
+    <p class="texte-2">Catégorie suivante : {{ prochaine_titre }}</p>
+  {% else %}
+    <p class="texte-2">Toutes les catégories ouvertes sont votées.</p>
+  {% endif %}
+  <p class="action-centre"><a class="bouton-or" href="{{ prochaine_url }}">Continuer</a></p>
+</article>
+{% endblock %}

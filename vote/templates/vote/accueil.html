@@ -1,6 +1,62 @@
 {% extends "vote/base.html" %}
+{% load static %}
+{% block meta %}
+  <meta name="description" content="Vote officiel de la promotion Élite : prix de l'année et sondages, votes anonymes, résultats révélés lors du gala.">
+  <meta property="og:title" content="Les votes de la promotion Élite">
+  <meta property="og:description" content="Cérémonie d'awards de la promotion Élite : votez pour vos lauréats, résultats révélés lors du gala.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'vote/og-elite.png' %}">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="fr_FR">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Les votes de la promotion Élite">
+  <meta name="twitter:description" content="Cérémonie d'awards de la promotion Élite : votez pour vos lauréats.">
+  <meta name="twitter:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'vote/og-elite.png' %}">
+{% endblock %}
+{% block titre %}{% if ouvert %}Les votes sont ouverts{% else %}Les votes sont clos{% endif %} — Promotion Élite{% endblock %}
 {% block contenu %}
-<h1>Vote de la promotion Élite</h1>
-<p>Bienvenue sur la plateforme de vote de la promotion Élite.</p>
-<p><a href="{% url 'vote:login' %}">Se connecter pour voter</a></p>
+<article>
+  {% if clos %}
+    <div class="cadenas" role="img" aria-label="Votes clos">
+      <span class="cadenas-corps"></span>
+      <span class="cadenas-anse"></span>
+    </div>
+    <h1 class="titre-or">LES VOTES SONT CLOS</h1>
+    <p class="texte-2">Merci à toutes celles et ceux qui ont participé.</p>
+  {% else %}
+    <p class="sur-titre">{% if ouvert %}Cérémonie de gala{% else %}En attente d'ouverture{% endif %}</p>
+    <h1 class="titre-or">{% if ouvert %}LES VOTES SONT OUVERTS{% else %}LES VOTES SONT CLOS{% endif %}</h1>
+    {% if fin_vote %}
+      <p class="compte-a-rebours" data-deadline="{{ fin_vote }}" aria-label="Temps restant avant la clôture">
+        <span class="cadran" data-cadran>00:00:00</span>
+        <span class="texte-2">avant la clôture</span>
+      </p>
+    {% endif %}
+    <h2 class="texte-2">Catégories du vote</h2>
+    <ol class="cascade">
+      {% for categorie in categories %}
+        <li class="carte cascade-item" style="--delai: {{ forloop.counter0 }}00ms">
+          <span class="carte-rang">{{ forloop.counter }}</span>
+          <div>
+            <p class="carte-titre">{{ categorie.title }}</p>
+            {% if categorie.description %}<p class="texte-2">{{ categorie.description|truncatechars:90 }}</p>{% endif %}
+          </div>
+        </li>
+      {% empty %}
+        <li class="carte"><p class="texte-2">Aucune catégorie ouverte pour le moment.</p></li>
+      {% endfor %}
+    </ol>
+    <p class="action-centre">
+      <a class="bouton-or" href="{% url 'vote:login' %}">Entrer</a>
+    </p>
+  {% endif %}
+</article>
+
+<div class="intro" data-intro aria-hidden="true">
+  <div class="intro-lettres">
+    {% for lettre in "ÉLITE"|make_list %}<span class="intro-lettre" style="--delai-lettre: {{ forloop.counter0 }}00ms">{{ lettre }}</span>{% endfor %}
+  </div>
+  <span class="intro-trait"></span>
+</div>
 {% endblock %}
