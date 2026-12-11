@@ -10,8 +10,9 @@ services:
     # Plan gratuit : 512 Mo RAM et mise en veille après inactivité, donc
     # 1 seul worker avec quelques threads pour absorber les rafales de votes.
     # Pas de Shell en gratuit : le superuser est créé au démarrage depuis
-    # les variables DJANGO_SUPERUSER_* (idempotent).
-    startCommand: python manage.py ensure_superuser && gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
+    # les variables DJANGO_SUPERUSER_* (idempotent), et les données de démo
+    # si DEMO_SEED=1.
+    startCommand: python manage.py ensure_superuser && python manage.py demo_seed && gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
     healthCheckPath: /health/
     envVars:
       - key: PYTHON_VERSION
@@ -37,6 +38,10 @@ services:
       - key: DJANGO_SUPERUSER_EMAIL
         sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
+        sync: false
+      # Démo uniquement : mettre à 1 pour créer étudiants/catégories/votes fictifs
+      # au démarrage. LAISSER VIDE EN PRODUCTION.
+      - key: DEMO_SEED
         sync: false
       # Optionnels : le domaine *.onrender.com est détecté automatiquement
       # via RENDER_EXTERNAL_HOSTNAME. À définir pour un domaine personnalisé.
