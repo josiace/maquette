@@ -378,6 +378,27 @@ class EnsureSuperuserTests(TestCase):
         self.assertEqual(User.objects.filter(username="adminprod").count(), 1)
         self.assertTrue(User.objects.get(username="adminprod").check_password("ancien-mot-de-passe"))
 
+    def test_demo_seed_active_avec_env(self):
+        from django.core.management import call_command
+        from unittest import mock
+
+        from vote.models import Category
+
+        with mock.patch.dict(os.environ, {"DEMO_SEED": "1"}, clear=False):
+            call_command("demo_seed", verbosity=0)
+        self.assertGreater(Category.objects.count(), 0)
+        self.assertGreater(Ballot.objects.count(), 0)
+
+    def test_demo_seed_inactif_sans_env(self):
+        from django.core.management import call_command
+        from unittest import mock
+
+        from vote.models import Category
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            call_command("demo_seed", verbosity=0)
+        self.assertEqual(Category.objects.count(), 0)
+
     def test_sans_variables_aucun_compte_cree(self):
         from unittest import mock
 
