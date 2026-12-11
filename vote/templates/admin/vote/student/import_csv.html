@@ -1,0 +1,11 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+  <h1>Importer un CSV d'étudiants</h1>
+  <p>Colonnes attendues : <strong>nom</strong>, <strong>téléphone</strong> (numéro malien à 8 chiffres).</p>
+  <p>Les codes d'accès sont générés automatiquement à l'import. Un rapport signale les doublons et les numéros invalides.</p>
+  <form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    <p><input type="file" name="fichier_csv" accept=".csv,text/csv" required></p>
+    <button type="submit" class="button default">Importer</button>
+  </form>
+{% endblock %}

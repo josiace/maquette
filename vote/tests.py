@@ -1,0 +1,208 @@
+"""Tests du site de vote : anonymat, règles de vote, limitation, import CSV."""
+import tempfile
+import uuid
+
+from django.contrib import admin as django_admin
+from django.contrib.auth.models import User
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client, TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from .models import Ballot, Category, EventSettings, Nominee, Participation, Student
+from .services import (
+    MAX_ESSAIS,
+    VoteDejaEffectueError,
+    enregistrer_vote,
+    normaliser_telephone,
+)
+
+MEDIA_TMP = tempfile.mkdtemp()
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TMP)
+class VoteTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.student = Student.objects.create(
+            full_name="Aminata Traoré", phone=normaliser_telephone("76123456")
+        )
+        self.category = Category.objects.create(
+            title="Étudiant·e de l'année", kind="award", status="open"
+        )
+        self.nominee = Nominee.objects.create(category=self.category, name="Boubacar Sidibé")
+        self.autre_categorie = Category.objects.create(title="Prix créativité", status="open")
+        self.nominee_autre = Nominee.objects.create(
+            category=self.autre_categorie, name="Fatoumata Diallo"
+        )
+
+    def se_connecter(self):
+        return self.client.post(
+            reverse("vote:login"),
+            {"phone": "76123456", "access_code": self.student.access_code},
+        )
+
+    def test_normalisation_telephone(self):
+        self.assertEqual(normaliser_telephone("76 12 34 56"), "+22376123456")
+        self.assertEqual(normaliser_telephone("0022376123456"), "+22376123456")
+        self.assertEqual(normaliser_telephone("+223 76 12 34 56"), "+22376123456")
+        self.assertEqual(normaliser_telephone("12345"), "")
+
+    def test_double_vote_bloque(self):
+        enregistrer_vote(self.student, self.category, self.nominee)
+        with self.assertRaises(VoteDejaEffectueError):
+            enregistrer_vote(self.student, self.category, self.nominee)
+        # Un seul bulletin malgré la seconde tentative.
+        self.assertEqual(Ballot.objects.filter(category=self.category).count(), 1)
+
+    def test_vote_refuse_si_categorie_fermee(self):
+        self.category.status = "closed"
+        self.category.save()
+        with self.assertRaises(Exception):
+            enregistrer_vote(self.student, self.category, self.nominee)
+        self.assertEqual(Ballot.objects.count(), 0)
+
+    def test_vote_refuse_apres_cloture(self):
+        reglages = EventSettings.charger()
+        reglages.voting_closes_at = timezone.now() - timezone.timedelta(hours=1)
+        reglages.save()
+        with self.assertRaises(Exception):
+            enregistrer_vote(self.student, self.category, self.nominee)
+        self.assertEqual(Ballot.objects.count(), 0)
+
+    def test_nominee_autre_categorie_refuse(self):
+        with self.assertRaises(Exception):
+            enregistrer_vote(self.student, self.category, self.nominee_autre)
+        self.assertEqual(Ballot.objects.count(), 0)
+        self.assertFalse(Participation.objects.exists())
+
+    def test_ballot_sans_lien_etudiant(self):
+        """Le bulletin ne doit contenir aucun lien vers Student ni horodatage."""
+        enregistrer_vote(self.student, self.category, self.nominee)
+        champs = {f.name for f in Ballot._meta.get_fields()}
+        self.assertEqual(champs, {"id", "category", "nominee"})
+        bulletin = Ballot.objects.first()
+        self.assertIsInstance(bulletin.id, uuid.UUID)
+
+    def test_connexion_et_vote_via_http(self):
+        reponse = self.se_connecter()
+        self.assertRedirects(
+            reponse, reverse("vote:categorie_courante"), fetch_redirect_response=False
+        )
+        page = self.client.get(reverse("vote:voter", args=[self.category.pk]))
+        self.assertContains(page, self.nominee.name)
+        self.client.post(
+            reverse("vote:voter", args=[self.category.pk]), {"nominee": self.nominee.pk}
+        )
+        self.assertEqual(Ballot.objects.count(), 1)
+        self.assertTrue(
+            Participation.objects.filter(student=self.student, category=self.category).exists()
+        )
+
+    def test_double_vote_via_http(self):
+        self.se_connecter()
+        self.client.post(
+            reverse("vote:voter", args=[self.category.pk]), {"nominee": self.nominee.pk}
+        )
+        reponse = self.client.post(
+            reverse("vote:voter", args=[self.category.pk]), {"nominee": self.nominee.pk}, follow=True
+        )
+        self.assertContains(reponse, "déjà voté")
+        self.assertEqual(Ballot.objects.count(), 1)
+
+    def test_blocage_apres_5_tentatives(self):
+        for _ in range(MAX_ESSAIS):
+            reponse = self.client.post(
+                reverse("vote:login"),
+                {"phone": "76123456", "access_code": "MAUVAIS1"},
+            )
+            self.assertContains(reponse, "incorrect")
+        # 6e tentative : même avec le bon code, la connexion est refusée.
+        reponse = self.client.post(
+            reverse("vote:login"),
+            {"phone": "76123456", "access_code": self.student.access_code},
+        )
+        self.assertContains(reponse, "Trop de tentatives")
+        # Aucune session d'étudiant créée.
+        self.assertNotIn("student_id", self.client.session)
+
+    def test_resultats_invisibles_avant_revelation(self):
+        enregistrer_vote(self.student, self.category, self.nominee)
+        self.se_connecter()
+        reponse = self.client.get(reverse("vote:resultats", args=[self.category.pk]))
+        self.assertEqual(reponse.status_code, 404)
+        self.category.status = "revealed"
+        self.category.save()
+        reponse = self.client.get(reverse("vote:resultats", args=[self.category.pk]))
+        self.assertContains(reponse, "100")
+
+    def test_sondage_resultats_en_direct(self):
+        sondage = Category.objects.create(
+            title="Thème du gala", kind="poll", status="open", show_live_results=True
+        )
+        option = Nominee.objects.create(category=sondage, name="Bal masqué")
+        enregistrer_vote(self.student, sondage, option)
+        self.se_connecter()
+        reponse = self.client.get(reverse("vote:resultats", args=[sondage.pk]))
+        self.assertContains(reponse, "Bal masqué")
+
+    def test_noindex_sur_pages_privees(self):
+        reponse = self.client.get(reverse("vote:login"))
+        self.assertContains(reponse, 'name="robots" content="noindex"')
+        reponse = self.client.get(reverse("vote:accueil"))
+        self.assertNotContains(reponse, 'name="robots"')
+
+
+class AdminTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        User.objects.create_superuser("admin", "admin@example.com", "motdepasse")
+        self.client_admin = Client()
+        self.client_admin.force_login(User.objects.get(username="admin"))
+        self.category = Category.objects.create(title="Étudiant·e de l'année", status="open")
+        self.nominee = Nominee.objects.create(category=self.category, name="Boubacar Sidibé")
+
+    def test_ballot_absent_de_l_admin(self):
+        self.assertNotIn(Ballot, django_admin.site._registry)
+
+    def test_import_csv_avec_doublons(self):
+        Student.objects.create(full_name="Déjà Là", phone=normaliser_telephone("70000001"))
+        csv_contenu = (
+            "nom,téléphone\n"
+            "Nouvel Étudiant,70000002\n"
+            "Déjà Là,70000001\n"          # doublon en base
+            "Doublon Fichier,70000002\n"  # doublon dans le fichier
+            "Numéro Faux,12345\n"         # numéro invalide
+        ).encode("utf-8")
+        fichier = SimpleUploadedFile("etudiants.csv", csv_contenu, content_type="text/csv")
+        url = reverse("admin:vote_student_importer_csv")
+        reponse = self.client_admin.post(url, {"fichier_csv": fichier}, follow=True)
+        # Un seul étudiant créé, les autres ignorés.
+        self.assertTrue(Student.objects.filter(full_name="Nouvel Étudiant").exists())
+        self.assertEqual(
+            Student.objects.filter(full_name__in=["Déjà Là", "Nouvel Étudiant"]).count(), 2
+        )
+        messages = [str(m) for m in reponse.context["messages"]]
+        self.assertTrue(any("Doublons" in m for m in messages))
+        self.assertTrue(any("invalides" in m for m in messages))
+
+    def test_compteur_votes_cache_avant_revelation(self):
+        etudiant = Student.objects.create(
+            full_name="Votant", phone=normaliser_telephone("70000003")
+        )
+        enregistrer_vote(etudiant, self.category, self.nominee)
+        url = reverse("admin:vote_category_change", args=[self.category.pk])
+        page = self.client_admin.get(url)
+        # Le nombre de votes n'apparaît nulle part avant la révélation.
+        self.assertNotContains(page, "Nombre de votes")
+        self.category.status = "revealed"
+        self.category.save()
+        page = self.client_admin.get(url)
+        self.assertContains(page, "Nombre de votes")
+
+    def test_participation_lecture_seule(self):
+        model_admin = django_admin.site._registry[Participation]
+        self.assertFalse(model_admin.has_add_permission(None))
+        self.assertFalse(model_admin.has_change_permission(None))
+        self.assertFalse(model_admin.has_delete_permission(None))

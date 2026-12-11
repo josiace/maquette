@@ -1,0 +1,12 @@
+{% extends "vote/base.html" %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block titre %}Connexion — Vote Élite{% endblock %}
+{% block contenu %}
+<h1>Connexion</h1>
+<p>Entrez votre numéro de téléphone et le code d'accès reçu par WhatsApp.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Se connecter</button>
+</form>
+{% endblock %}

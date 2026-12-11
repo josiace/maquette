@@ -1,0 +1,14 @@
+{% extends "vote/base.html" %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block titre %}{{ category.title }} — Vote Élite{% endblock %}
+{% block contenu %}
+<h1>{{ category.title }}</h1>
+{% if category.description %}<p>{{ category.description }}</p>{% endif %}
+{% if category.kind == "poll" %}<p class="progress">Sondage</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form.as_p }}
+  <button type="submit">Voter définitivement</button>
+</form>
+<p><a href="{% url 'vote:logout' %}">Se déconnecter</a></p>
+{% endblock %}
