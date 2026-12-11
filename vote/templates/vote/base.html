@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="{% static 'vote/elite.css' %}">
   <script src="{% static 'vote/elite.js' %}" defer></script>
 </head>
-<body>
+<body class="{% block classe_body %}{% endblock %}">
   <div class="lueur-fond" aria-hidden="true"></div>
   <div class="particules" aria-hidden="true">
     {% for _ in "x"|ljust:"24" %}<span class="particule"></span>{% endfor %}

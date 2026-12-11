@@ -1,0 +1,29 @@
+{% extends "vote/base.html" %}
+{% block titre %}Écran gala — Élite{% endblock %}
+{% block contenu %}
+<article>
+  <h1 class="titre-or">Écran gala</h1>
+  <p class="texte-2">Ouvrez un grand écran (projecteur, TV) sur une catégorie révélée. L'écran se rafraîchit automatiquement.</p>
+  <ul class="cascade">
+    {% for categorie in categories %}
+      <li class="carte cascade-item">
+        <span class="badge-statut statut-{{ categorie.status }}">{{ categorie.get_status_display }}</span>
+        <div>
+          <p class="carte-titre">{{ categorie.title }}</p>
+          <p class="texte-2">{{ categorie.get_kind_display }}</p>
+        </div>
+        <div class="gala-actions">
+          {% if categorie.status == "revealed" %}
+            <a class="bouton-or" href="{% url 'vote:gala_categorie' categorie.pk %}">Afficher</a>
+          {% else %}
+            <span class="texte-2">Résultats verrouillés</span>
+          {% endif %}
+        </div>
+      </li>
+    {% empty %}
+      <li class="carte"><p class="texte-2">Aucune catégorie. Créez-en dans l'admin.</p></li>
+    {% endfor %}
+  </ul>
+  <p><a class="lien-discret" href="{% url 'admin:index' %}">Retour à l'admin</a></p>
+</article>
+{% endblock %}

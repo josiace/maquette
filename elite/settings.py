@@ -37,6 +37,16 @@ CSRF_TRUSTED_ORIGINS = [
     if o.strip()
 ]
 
+# Sur Render, le nom de domaine externe du service est fourni automatiquement :
+# on l'ajoute aux hôtes autorisés et aux origines CSRF (sauf si déjà présent).
+RENDER_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
+if RENDER_HOSTNAME:
+    if RENDER_HOSTNAME not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(RENDER_HOSTNAME)
+    origine_render = f"https://{RENDER_HOSTNAME}"
+    if origine_render not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(origine_render)
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -153,3 +163,6 @@ if not DEBUG:
     CSRF_COOKIE_HTTPONLY = True
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", "True")
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True

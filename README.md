@@ -22,11 +22,35 @@ Sans `DATABASE_URL`, une base SQLite locale est créée automatiquement. En prod
 python manage.py test
 ```
 
+## Test rapide (aucune variable d'environnement à définir)
+
+```bash
+python manage.py migrate
+python manage.py seed_demo --votes-fictifs
+python manage.py runserver
+```
+
+`seed_demo` crée tout : 20 étudiants fictifs, 3 prix + 1 sondage, un superuser de démonstration **admin / elite-demo-2025** (tests uniquement), et avec `--votes-fictifs` il ouvre les catégories, simule les votes, révèle 2 prix et programme la clôture dans 2 h. Ensuite :
+
+- `http://127.0.0.1:8000/` : accueil (votes ouverts, compte à rebours, catégories)
+- `/admin/` puis `/gala/` : écran gala (grand affichage des résultats révélés, auto-rafraîchi toutes les 5 s)
+
 ## Production
 
 - `DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` définis dans l'environnement.
 - Gunicorn + whitenoise : `gunicorn elite.wsgi:application`.
 - Cookies de session et CSRF en `Secure` / `HttpOnly` automatiquement quand `DEBUG=False`.
+
+## Déploiement sur Render
+
+1. Pousser cette branche, puis sur Render : **New + → Blueprint**, choisir le dépôt — le fichier `render.yaml` préconfigure le service (gunicorn, `collectstatic`, `migrate`, health check `/health/`).
+2. Renseigner les variables demandées :
+   - `DATABASE_URL` : chaîne Neon avec `?sslmode=require`
+   - `CLOUDINARY_URL` : `cloudinary://<key>:<secret>@<cloud>` (obligatoire en prod, sinon les photos ne survivront pas au disque éphémère)
+   - `SITE_URL` : `https://<nom-du-service>.onrender.com` (utilisé dans les messages WhatsApp)
+   - `SECRET_KEY` : générée automatiquement par le blueprint
+3. Le domaine `*.onrender.com` est ajouté automatiquement à `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` via la variable `RENDER_EXTERNAL_HOSTNAME` fournie par Render (rendre inutile toute config pour un domaine personnalisé : définir `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` explicitement).
+4. Après le premier déploiement, créer l'administrateur via **Render Shell** : `python manage.py createsuperuser`.
 
 ## Fonctionnement
 

@@ -402,6 +402,74 @@
 .resultat-nom { flex: 1; font-weight: 600; }
 .resultat-score { color: var(--or-clair); font-variant-numeric: tabular-nums; }
 
+/* ---- Écran gala (étape 3) ------------------------------------------------------------ */
+body.gala .conteneur { max-width: 75rem; }
+body.gala .pied { display: none; }
+.gala-entete { text-align: center; margin-bottom: 2rem; }
+.gala-entete .titre-or { font-size: clamp(2rem, 7vw, 4.2rem); }
+.gala-resultats { display: flex; flex-direction: column; gap: 1.1rem; }
+.gala-ligne {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  background: linear-gradient(160deg, #101016, #0b0b10);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 16px;
+  padding: 1.1rem 1.4rem;
+  transition: border-color 400ms var(--easing), box-shadow 400ms var(--easing), opacity 400ms var(--easing);
+}
+.gala-ligne.vainqueur {
+  border-color: var(--or);
+  box-shadow: 0 0 40px rgba(212, 175, 55, 0.25);
+}
+.gala-ligne:not(.vainqueur) { opacity: 0.85; }
+.gala-rang {
+  flex: none;
+  width: 2.6rem; height: 2.6rem;
+  display: grid; place-items: center;
+  border: 1px solid var(--or);
+  border-radius: 50%;
+  color: var(--or-clair);
+  font-family: Lora, Georgia, serif;
+  font-size: 1.3rem;
+}
+.gala-ligne.vainqueur .gala-rang { border-width: 2px; font-size: 1.7rem; }
+.gala-info { flex: 1; min-width: 0; }
+.gala-nom { margin: 0 0 0.5rem; font-family: Lora, Georgia, serif; font-size: clamp(1.2rem, 3.5vw, 2rem); }
+.gala-info .barre-resultat { height: 14px; }
+.gala-score {
+  flex: none;
+  margin: 0;
+  font-family: Lora, Georgia, serif;
+  font-size: clamp(1.1rem, 3vw, 1.8rem);
+  color: var(--or-clair);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.gala-score [data-votes] { display: block; font-size: 0.55em; color: var(--texte-2); }
+.gala-navigation {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+}
+.badge-statut {
+  flex: none;
+  align-self: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texte-2);
+}
+.statut-open { border-color: var(--or); color: var(--or-clair); }
+.statut-revealed { border-color: var(--or-clair); color: var(--or-clair); background: rgba(212, 175, 55, 0.12); }
+.statut-closed, .statut-draft { opacity: 0.7; }
+.gala-actions { flex: none; align-self: center; }
+
 /* ---- Accessibilité et réductions ----------------------------------------------------- */
 @media (min-width: 600px) {
   .conteneur { padding: 2rem 1.25rem; }
