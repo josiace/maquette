@@ -9,7 +9,9 @@ services:
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
     # Plan gratuit : 512 Mo RAM et mise en veille après inactivité, donc
     # 1 seul worker avec quelques threads pour absorber les rafales de votes.
-    startCommand: gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
+    # Pas de Shell en gratuit : le superuser est créé au démarrage depuis
+    # les variables DJANGO_SUPERUSER_* (idempotent).
+    startCommand: python manage.py ensure_superuser && gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
     healthCheckPath: /health/
     envVars:
       - key: PYTHON_VERSION
@@ -27,6 +29,14 @@ services:
         sync: false
       # URL publique du site (messages WhatsApp) : https://elite-vote.onrender.com
       - key: SITE_URL
+        sync: false
+      # Compte administrateur créé automatiquement au démarrage (pas de Shell
+      # en plan gratuit). Choisissez un mot de passe long et unique.
+      - key: DJANGO_SUPERUSER_USERNAME
+        sync: false
+      - key: DJANGO_SUPERUSER_EMAIL
+        sync: false
+      - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
       # Optionnels : le domaine *.onrender.com est détecté automatiquement
       # via RENDER_EXTERNAL_HOSTNAME. À définir pour un domaine personnalisé.

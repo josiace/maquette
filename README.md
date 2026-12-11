@@ -50,7 +50,7 @@ python manage.py runserver
    - `SITE_URL` : `https://<nom-du-service>.onrender.com` (utilisé dans les messages WhatsApp)
    - `SECRET_KEY` : générée automatiquement par le blueprint
 3. Le domaine `*.onrender.com` est ajouté automatiquement à `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` via la variable `RENDER_EXTERNAL_HOSTNAME` fournie par Render (rendre inutile toute config pour un domaine personnalisé : définir `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` explicitement).
-4. Après le premier déploiement, créer l'administrateur via **Render Shell** : `python manage.py createsuperuser`.
+4. Administrateur (pas de Shell en plan gratuit) : ajouter 3 variables d'environnement dans le dashboard — `DJANGO_SUPERUSER_USERNAME`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD` — puis redéployer. La commande `ensure_superuser`, exécutée au démarrage, crée le compte (idempotent : jamais écrasé ni dupliqué ensuite).
 
 ### Spécificités du plan gratuit Render
 
