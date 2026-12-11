@@ -113,8 +113,10 @@ class Participation(models.Model):
     Ballot, sans aucun lien vers l'étudiant, afin de garantir l'anonymat.
     """
 
+    # PROTECT : on ne peut pas supprimer un étudiant ayant voté (sinon il
+    # pourrait revoter après recréation avec le même numéro).
     student = models.ForeignKey(
-        Student, on_delete=models.CASCADE, related_name="participations", verbose_name="étudiant"
+        Student, on_delete=models.PROTECT, related_name="participations", verbose_name="étudiant"
     )
     category = models.ForeignKey(
         Category, on_delete=models.CASCADE, related_name="participations", verbose_name="catégorie"

@@ -47,6 +47,17 @@ INSTALLED_APPS = [
     "vote.apps.VoteConfig",
 ]
 
+# URL du site, utilisée dans le message WhatsApp envoyé aux étudiants.
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:8000").rstrip("/")
+
+# Stockage des médias : Cloudinary si CLOUDINARY_URL est définie (production),
+# stockage local sinon (développement).
+CLOUDINARY_URL = os.environ.get("CLOUDINARY_URL")
+if CLOUDINARY_URL:
+    CLOUDINARY_STORAGE = {"CLOUDINARY_URL": CLOUDINARY_URL}
+    # cloudinary_storage doit venir avant django.contrib.staticfiles.
+    INSTALLED_APPS.insert(1, "cloudinary_storage")
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     # whitenoise sert les fichiers statiques directement (pas de serveur dédié nécessaire).
@@ -106,7 +117,14 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {
+        "BACKEND": (
+            # Cloudinary pour les médias en production, système de fichiers en local.
+            "cloudinary_storage.storage.MediaCloudinaryStorage"
+            if CLOUDINARY_URL
+            else "django.core.files.storage.FileSystemStorage"
+        )
+    },
     "staticfiles": {
         # En DEBUG, stockage simple pour éviter les erreurs de manifest au premier lancement.
         "BACKEND": (

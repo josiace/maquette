@@ -1,14 +1,18 @@
 """Administration du site de vote (un seul superutilisateur)."""
 import csv
+from urllib.parse import quote
 
 from django import forms
+from django.conf import settings
 from django.contrib import admin, messages
 from django.db import transaction
+from django.db.models import ProtectedError
 from django.http import HttpResponseRedirect
 from django.urls import path, reverse
 from django.utils.html import format_html
 
 from .models import Ballot, Category, EventSettings, Nominee, Participation, Student
+from .services import normaliser_telephone
 
 # NB : le modèle Ballot n'est volontairement PAS enregistré dans l'admin.
 # Aucune interface ne doit permettre de consulter les bulletins individuels.
@@ -21,7 +25,7 @@ class StudentAdmin(admin.ModelAdmin):
     list_display = ("full_name", "phone", "access_code", "code_used", "a_vote", "lien_whatsapp")
     search_fields = ("full_name", "phone")
     list_filter = ("code_used",)
-    actions = ("generer_codes_manquants",)
+    actions = ("regenerer_code",)
     # Modèle sans dépendance à l'application d'authentification pour la vue liste.
     change_list_template = "admin/vote/student/change_list.html"
 
@@ -31,27 +35,47 @@ class StudentAdmin(admin.ModelAdmin):
 
     @admin.display(description="WhatsApp")
     def lien_whatsapp(self, obj: Student):
-        """Bouton wa.me avec message prérempli contenant le code d'accès."""
+        """Bouton wa.me avec message prérempli (site + code), texte encodé."""
         numero_international = obj.phone.lstrip("+")
         texte = (
-            f"Bonjour {obj.full_name}, voici votre code d'accès pour le vote "
-            f"de la promotion Élite : {obj.access_code}"
+            f"Bonjour {obj.full_name}, voici votre accès au vote de la promotion Élite. "
+            f"Site : {settings.SITE_URL} Votre code : {obj.access_code}"
         )
-        url = f"https://wa.me/{numero_international}?text={texte.replace(' ', '%20')}"
+        url = f"https://wa.me/{numero_international}?text={quote(texte, safe='')}"
         return format_html('<a href="{}" target="_blank">Envoyer le code</a>', url)
 
-    @admin.action(description="Générer les codes manquants")
-    def generer_codes_manquants(self, request, queryset):
-        """Regénère un code pour les étudiants sélectionnés qui en sont dépourvus."""
-        cibles = queryset.filter(access_code="")
+    @admin.action(description="Régénérer le code")
+    def regenerer_code(self, request, queryset):
+        """Attribue un nouveau code unique aux étudiants sélectionnés."""
         total = 0
-        for student in cibles:
+        for student in queryset:
             student.access_code = Student._code_unique()
-            student.save(update_fields=["access_code"])
+            student.code_used = False
+            student.save(update_fields=["access_code", "code_used"])
             total += 1
-        self.message_user(
-            request, f"{total} code(s) généré(s).", messages.SUCCESS if total else messages.INFO
-        )
+        self.message_user(request, f"{total} code(s) régénéré(s).", messages.SUCCESS)
+
+    def delete_view(self, request, object_id, extra_context=None):
+        # Un étudiant ayant voté ne peut pas être supprimé (on_delete=PROTECT
+        # sur Participation) : message clair au lieu d'une erreur 500.
+        student = self.get_object(request, object_id)
+        if student is not None and student.participations.exists():
+            self.message_user(
+                request,
+                "Suppression impossible : cet étudiant a déjà voté. "
+                "La participation doit d'abord être supprimée par le staff.",
+                messages.ERROR,
+            )
+            return HttpResponseRedirect(reverse("admin:vote_student_changelist"))
+        try:
+            return super().delete_view(request, object_id, extra_context)
+        except ProtectedError:
+            self.message_user(
+                request,
+                "Suppression impossible : cet étudiant a déjà voté.",
+                messages.ERROR,
+            )
+            return HttpResponseRedirect(reverse("admin:vote_student_changelist"))
 
     def get_urls(self):
         # Vue personnalisée d'import CSV, accessible depuis la liste des étudiants.
@@ -73,14 +97,27 @@ class StudentAdmin(admin.ModelAdmin):
         """
         contexte = {"title": "Importer un CSV d'étudiants", "opts": self.model._meta}
         if request.method == "POST" and request.FILES.get("fichier_csv"):
+            contenu = request.FILES["fichier_csv"].read()
             try:
-                texte = request.FILES["fichier_csv"].read().decode("utf-8-sig")
+                texte = contenu.decode("utf-8-sig")
             except UnicodeDecodeError:
-                self.message_user(request, "Fichier illisible : encodage non UTF-8.", messages.ERROR)
-                return HttpResponseRedirect(reverse("admin:vote_student_changelist"))
+                # Repli : fichiers Excel francophones souvent encodés en latin-1.
+                try:
+                    texte = contenu.decode("latin-1")
+                except UnicodeDecodeError:
+                    self.message_user(request, "Fichier illisible : encodage non reconnu.", messages.ERROR)
+                    return HttpResponseRedirect(reverse("admin:vote_student_changelist"))
 
-            lecteur = csv.reader(texte.splitlines())
-            lignes = list(lecteur)
+            # Détection automatique du séparateur (virgule ou point-virgule).
+            try:
+                dialecte = csv.Sniffer().sniff(texte.splitlines()[0], delimiters=",;")
+                lignes = list(csv.reader(texte.splitlines(), dialecte))
+            except (csv.Error, IndexError):
+                lignes = list(csv.reader(texte.splitlines(), delimiter=";"))
+            # Repli sur « ; » si aucun séparateur n'a scindé la première ligne.
+            if lignes and len(lignes[0]) < 2:
+                lignes = list(csv.reader(texte.splitlines(), delimiter=";"))
+
             # Détection d'un en-tête ; sinon on suppose nom, téléphone.
             if lignes and not any(ch.isdigit() for ch in "".join(lignes[0])):
                 lignes = lignes[1:]
@@ -93,8 +130,6 @@ class StudentAdmin(admin.ModelAdmin):
                         continue
                     nom = ligne[0].strip()
                     numero = ligne[1].strip() if len(ligne) > 1 else ""
-                    from .services import normaliser_telephone
-
                     normalise = normaliser_telephone(numero)
                     if not normalise or not nom:
                         invalides.append(f"ligne {numero_ligne} : « {numero} »")
@@ -148,6 +183,7 @@ class CategoryAdmin(admin.ModelAdmin):
     actions = ("ouvrir", "fermer", "reveler")
     # Aucun compteur de votes ici : les votes ne sont jamais exposés
     # tant que la catégorie n'est pas « revealed ».
+
     @admin.action(description="Ouvrir")
     def ouvrir(self, request, queryset):
         modifie = queryset.update(status="open")

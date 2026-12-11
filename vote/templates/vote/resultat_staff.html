@@ -7,6 +7,7 @@
 <ol>
   {% for ligne in lignes %}
     <li>
+      {% if ligne.nominee.photo %}<img src="{{ ligne.nominee.photo.url }}" alt="{{ ligne.nominee.name }}" width="80"><br>{% endif %}
       <strong>{{ ligne.nominee.name }}</strong>
       — {{ ligne.votes }} vote{{ ligne.votes|pluralize }} ({{ ligne.pourcentage }} %)
     </li>

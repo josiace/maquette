@@ -8,6 +8,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from django.db.models import ProtectedError
 from django.utils import timezone
 
 from .models import Ballot, Category, EventSettings, Nominee, Participation, Student
@@ -127,6 +128,24 @@ class VoteTests(TestCase):
         # Aucune session d'étudiant créée.
         self.assertNotIn("student_id", self.client.session)
 
+    def test_blocage_par_numero_uniquement(self):
+        """Un numéro bloqué n'empêche pas les autres numéros de se connecter."""
+        autre = Student.objects.create(
+            full_name="Autre Étudiant", phone=normaliser_telephone("76999999")
+        )
+        for _ in range(MAX_ESSAIS):
+            self.client.post(
+                reverse("vote:login"),
+                {"phone": "76123456", "access_code": "MAUVAIS1"},
+            )
+        reponse = self.client.post(
+            reverse("vote:login"),
+            {"phone": "76999999", "access_code": autre.access_code},
+        )
+        self.assertRedirects(
+            reponse, reverse("vote:categorie_courante"), fetch_redirect_response=False
+        )
+
     def test_resultats_invisibles_avant_revelation(self):
         enregistrer_vote(self.student, self.category, self.nominee)
         self.se_connecter()
@@ -146,6 +165,25 @@ class VoteTests(TestCase):
         self.se_connecter()
         reponse = self.client.get(reverse("vote:resultats", args=[sondage.pk]))
         self.assertContains(reponse, "Bal masqué")
+
+    def test_photo_affichee_dans_la_page_de_vote(self):
+        from io import BytesIO
+
+        from PIL import Image
+
+        tampon = BytesIO()
+        Image.new("RGB", (10, 10), "red").save(tampon, format="PNG")
+        photo = SimpleUploadedFile("test.png", tampon.getvalue(), content_type="image/png")
+        nominee_photo = Nominee.objects.create(
+            category=self.category, name="Avec Photo", photo=photo
+        )
+        self.se_connecter()
+        page = self.client.get(reverse("vote:voter", args=[self.category.pk]))
+        self.assertContains(page, '<img src="')
+        self.assertContains(page, nominee_photo.photo.url)
+        # Le nominé sans photo n'affiche pas d'image.
+        page = self.client.get(reverse("vote:voter", args=[self.category.pk]))
+        self.assertEqual(page.content.decode().count("<img src="), 1)
 
     def test_noindex_sur_pages_privees(self):
         reponse = self.client.get(reverse("vote:login"))
@@ -187,6 +225,22 @@ class AdminTests(TestCase):
         self.assertTrue(any("Doublons" in m for m in messages))
         self.assertTrue(any("invalides" in m for m in messages))
 
+    def test_import_csv_point_virgule_et_latin1(self):
+        """CSV à séparateur « ; » encodé en latin-1 (format Excel francophone)."""
+        csv_contenu = (
+            "nom;téléphone\n"
+            "Sékou N'téra;70000010\n"
+            "Aïcha Traoré;70000011\n"
+        ).encode("latin-1")
+        fichier = SimpleUploadedFile("etudiants.csv", csv_contenu, content_type="text/csv")
+        url = reverse("admin:vote_student_importer_csv")
+        self.client_admin.post(url, {"fichier_csv": fichier}, follow=True)
+        self.assertTrue(Student.objects.filter(phone="+22370000010").exists())
+        etudiant = Student.objects.get(phone="+22370000011")
+        self.assertEqual(etudiant.full_name, "Aïcha Traoré")
+        # Code d'accès généré automatiquement à l'import.
+        self.assertEqual(len(etudiant.access_code), 8)
+
     def test_compteur_votes_cache_avant_revelation(self):
         etudiant = Student.objects.create(
             full_name="Votant", phone=normaliser_telephone("70000003")
@@ -200,6 +254,67 @@ class AdminTests(TestCase):
         self.category.save()
         page = self.client_admin.get(url)
         self.assertContains(page, "Nombre de votes")
+
+    def test_suppression_etudiant_ayant_vote_protegee(self):
+        """PROTECT : un étudiant ayant voté ne peut pas être supprimé."""
+        etudiant = Student.objects.create(
+            full_name="Votant Protégé", phone=normaliser_telephone("70000020")
+        )
+        enregistrer_vote(etudiant, self.category, self.nominee)
+        with self.assertRaises(ProtectedError):
+            etudiant.delete()
+        # Via l'admin : message clair, pas d'erreur 500, étudiant toujours là.
+        url = reverse("admin:vote_student_delete", args=[etudiant.pk])
+        reponse = self.client_admin.post(url, {"post": "yes"}, follow=True)
+        self.assertContains(reponse, "Suppression impossible")
+        self.assertTrue(Student.objects.filter(pk=etudiant.pk).exists())
+        # Un étudiant n'ayant pas voté reste supprimable.
+        autre = Student.objects.create(
+            full_name="Sans Vote", phone=normaliser_telephone("70000021")
+        )
+        autre.delete()
+        self.assertFalse(Student.objects.filter(pk=autre.pk).exists())
+
+    def test_action_regenerer_code(self):
+        etudiant = Student.objects.create(
+            full_name="À Régénérer", phone=normaliser_telephone("70000030")
+        )
+        ancien_code = etudiant.access_code
+        etudiant.code_used = True
+        etudiant.save(update_fields=["code_used"])
+        url = reverse("admin:vote_student_changelist")
+        self.client_admin.post(
+            url,
+            {"action": "regenerer_code", "_selected_action": [etudiant.pk]},
+            follow=True,
+        )
+        etudiant.refresh_from_db()
+        self.assertNotEqual(etudiant.access_code, ancien_code)
+        self.assertEqual(len(etudiant.access_code), 8)
+        self.assertFalse(etudiant.code_used)
+
+    def test_lien_whatsapp_encodage_et_site(self):
+        from urllib.parse import quote
+
+        from django.conf import settings
+
+        etudiant = Student.objects.create(
+            full_name="Awa & Fils École", phone=normaliser_telephone("76000099")
+        )
+        model_admin = django_admin.site._registry[Student]
+        html = str(model_admin.lien_whatsapp(etudiant))
+        self.assertIn(f'https://wa.me/{etudiant.phone.lstrip("+")}?text=', html)
+        # Le « & » et l'accent sont encodés, jamais bruts.
+        self.assertIn("%26", html)
+        self.assertIn(quote("É", safe=""), html)
+        self.assertNotIn("Awa &", html)
+        # Le message contient le site et le code.
+        attendu = quote(
+            f"Bonjour {etudiant.full_name}, voici votre accès au vote de la promotion Élite. "
+            f"Site : {settings.SITE_URL} Votre code : {etudiant.access_code}",
+            safe="",
+        )
+        self.assertIn(attendu, html)
 
     def test_participation_lecture_seule(self):
         model_admin = django_admin.site._registry[Participation]

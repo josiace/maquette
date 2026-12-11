@@ -7,8 +7,16 @@
 {% if category.kind == "poll" %}<p class="progress">Sondage</p>{% endif %}
 <form method="post">
   {% csrf_token %}
-  {{ form.as_p }}
-  <button type="submit">Voter définitivement</button>
+  {{ form.nominee.errors }}
+  {% for nominee in category.nominees.all %}
+    <label>
+      <input type="radio" name="nominee" value="{{ nominee.pk }}" required>
+      <strong>{{ nominee.name }}</strong>
+      {% if nominee.tagline %}<br><em>{{ nominee.tagline }}</em>{% endif %}
+      {% if nominee.photo %}<br><img src="{{ nominee.photo.url }}" alt="{{ nominee.name }}" width="80">{% endif %}
+    </label>
+  {% endfor %}
+  <p><button type="submit">Voter définitivement</button></p>
 </form>
 <p><a href="{% url 'vote:logout' %}">Se déconnecter</a></p>
 {% endblock %}

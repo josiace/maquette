@@ -31,8 +31,10 @@ python manage.py test
 ## Fonctionnement
 
 - Connexion étudiant : téléphone (+223XXXXXXXX) + code d'accès à 8 caractères (aucun compte Django).
-- 5 tentatives ratées par numéro ou par IP puis blocage de 10 minutes.
+- 5 tentatives ratées par numéro puis blocage de 10 minutes (jamais par IP : derrière un proxy, tous les utilisateurs partagent la même adresse).
 - Vote définitif par catégorie ouverte ; `Participation` (preuve) et `Ballot` (bulletin anonyme UUID, sans lien vers l'étudiant ni horodatage) créés dans une transaction.
 - Aucun vote après `voting_closes_at`, même si une catégorie est restée « open ».
 - Résultats visibles uniquement si la catégorie est « revealed » (ou sondage avec résultats en direct).
 - Admin : import CSV d'étudiants (rapport doublons/invalides), génération des codes, bouton WhatsApp `wa.me` par étudiant, actions Ouvrir/Fermer/Révéler par catégorie, `Participation` en lecture seule, `Ballot` absent de l'admin.
+- Photos des nominés : stockées sur Cloudinary si `CLOUDINARY_URL` est définie, localement dans `media/` sinon.
+- `SITE_URL` : URL publique du site, incluse dans le message WhatsApp (défaut `http://localhost:8000`).

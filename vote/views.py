@@ -28,22 +28,22 @@ def accueil(request):
 
 @require_http_methods(["GET", "POST"])
 def login(request):
-    """Connexion par téléphone + code, avec limitation des tentatives."""
-    ip = request.META.get("REMOTE_ADDR", "")
+    """Connexion par téléphone + code, avec limitation par numéro (pas par IP :
+    derrière un proxy, tous les utilisateurs partagent la même adresse)."""
     if request.method == "POST":
         form = LoginForm(request.POST)
         if form.is_valid():
             numero = form.cleaned_data["phone"]
             code = form.cleaned_data["access_code"]
-            if services.tentative_bloquee(numero, ip):
+            if services.tentative_bloquee(numero):
                 messages.error(request, "Trop de tentatives. Réessayez dans 10 minutes.")
             else:
                 student = Student.objects.filter(phone=numero, access_code=code).first()
                 if student is None:
-                    services.enregistrer_echec(numero, ip)
+                    services.enregistrer_echec(numero)
                     messages.error(request, "Téléphone ou code incorrect.")
                 else:
-                    services.reinitialiser_tentatives(numero, ip)
+                    services.reinitialiser_tentatives(numero)
                     student.code_used = True
                     student.save(update_fields=["code_used"])
                     request.session[SESSION_STUDENT] = student.pk

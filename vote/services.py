@@ -6,7 +6,9 @@ from django.utils import timezone
 
 from .models import Ballot, Category, EventSettings, Nominee, Participation
 
-# Limitation des tentatives de connexion : 5 essais, blocage de 10 minutes.
+# Limitation des tentatives de connexion : 5 essais par numéro, blocage 10 minutes.
+# (Uniquement par numéro : derrière un proxy type Render, tous les utilisateurs
+# partagent la même IP, ce qui bloquerait toute la promotion.)
 MAX_ESSAIS = 5
 DUREE_BLOCAGE = 10 * 60  # secondes
 
@@ -29,29 +31,25 @@ def normaliser_telephone(brut: str) -> str:
     return f"+223{chiffres}"
 
 
-def _cle_tentatives(numero: str, ip: str) -> tuple[str, str]:
-    """Clés de cache pour le compteur d'essais (par numéro et par IP)."""
-    return f"login_essais:{numero}", f"login_essais:{ip}"
+def _cle_tentatives(numero: str) -> str:
+    """Clé de cache pour le compteur d'essais (par numéro normalisé)."""
+    return f"login_essais:{numero}"
 
 
-def tentative_bloquee(numero: str, ip: str) -> bool:
-    """True si le numéro ou l'adresse IP est actuellement bloqué."""
-    cle_num, cle_ip = _cle_tentatives(numero, ip)
-    return cache.get(cle_num, 0) >= MAX_ESSAIS or cache.get(cle_ip, 0) >= MAX_ESSAIS
+def tentative_bloquee(numero: str) -> bool:
+    """True si ce numéro est actuellement bloqué."""
+    return cache.get(_cle_tentatives(numero), 0) >= MAX_ESSAIS
 
 
-def enregistrer_echec(numero: str, ip: str) -> None:
+def enregistrer_echec(numero: str) -> None:
     """Compte un essai raté ; chaque échec repousse l'expiration de 10 minutes."""
-    cle_num, cle_ip = _cle_tentatives(numero, ip)
-    for cle, courant in ((cle_num, cache.get(cle_num, 0)), (cle_ip, cache.get(cle_ip, 0))):
-        cache.set(cle, courant + 1, DUREE_BLOCAGE)
+    cle = _cle_tentatives(numero)
+    cache.set(cle, cache.get(cle, 0) + 1, DUREE_BLOCAGE)
 
 
-def reinitialiser_tentatives(numero: str, ip: str) -> None:
-    """Réinitialise les compteurs après une connexion réussie."""
-    cle_num, cle_ip = _cle_tentatives(numero, ip)
-    cache.delete(cle_num)
-    cache.delete(cle_ip)
+def reinitialiser_tentatives(numero: str) -> None:
+    """Réinitialise le compteur après une connexion réussie."""
+    cache.delete(_cle_tentatives(numero))
 
 
 def vote_ferme() -> bool:
