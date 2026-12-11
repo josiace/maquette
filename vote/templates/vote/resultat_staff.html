@@ -1,0 +1,17 @@
+{% extends "vote/base.html" %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block titre %}[Staff] Résultats — {{ category.title }}{% endblock %}
+{% block contenu %}
+<h1>[Staff] Résultats : {{ category.title }}</h1>
+<p>{{ total }} vote{{ total|pluralize }} exprimé{{ total|pluralize }}.</p>
+<ol>
+  {% for ligne in lignes %}
+    <li>
+      {% if ligne.nominee.photo %}<img src="{{ ligne.nominee.photo.url }}" alt="{{ ligne.nominee.name }}" width="80"><br>{% endif %}
+      <strong>{{ ligne.nominee.name }}</strong>
+      — {{ ligne.votes }} vote{{ ligne.votes|pluralize }} ({{ ligne.pourcentage }} %)
+    </li>
+  {% endfor %}
+</ol>
+<p><a href="{% url 'admin:index' %}">Retour à l'admin</a></p>
+{% endblock %}

@@ -1,0 +1,416 @@
+/*
+ * Élite — cérémonie d'awards. Noir et or, mobile d'abord.
+ * Animations : transform et opacity uniquement. Micro-interactions 150-250 ms,
+ * transitions 400-600 ms, easing cubic-bezier(0.22, 1, 0.36, 1).
+ */
+:root {
+  --fond: #07070a;
+  --or: #d4af37;
+  --or-clair: #f6e7a8;
+  --or-fonce: #8a6d1a;
+  --texte: #fff;
+  --texte-2: #b9b3a0;
+  --easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --vitesse: 200ms;
+}
+
+/* ---- Fond : lueur dorée et particules ------------------------------------ */
+.lueur-fond {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(60rem 30rem at 50% -10%, rgba(212, 175, 55, 0.14), transparent 60%),
+    radial-gradient(40rem 24rem at 85% 110%, rgba(138, 109, 26, 0.12), transparent 65%),
+    var(--fond);
+}
+
+.particules {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.particule {
+  position: absolute;
+  bottom: -12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--or-clair), rgba(212, 175, 55, 0));
+  opacity: 0;
+  animation: particule-monte 16s linear infinite;
+}
+/* Trajets variés pour les 24 particules */
+.particule:nth-child(4n + 1) { left: 8%; animation-duration: 14s; }
+.particule:nth-child(4n + 2) { left: 32%; width: 3px; height: 3px; animation-duration: 19s; animation-delay: -6s; }
+.particule:nth-child(4n + 3) { left: 58%; animation-duration: 12s; animation-delay: -3s; }
+.particule:nth-child(4n + 4) { left: 84%; width: 4px; height: 4px; animation-duration: 17s; animation-delay: -9s; }
+.particule:nth-child(6n) { left: 46%; animation-duration: 21s; animation-delay: -12s; }
+.particule:nth-child(7n) { left: 70%; animation-delay: -15s; }
+.particule:nth-child(11n) { left: 20%; animation-delay: -8s; }
+
+@keyframes particule-monte {
+  0% { transform: translateY(0) scale(0.6); opacity: 0; }
+  12% { opacity: 0.7; }
+  80% { opacity: 0.25; }
+  100% { transform: translateY(-105vh) scale(1); opacity: 0; }
+}
+
+/* ---- Typographie et structure -------------------------------------------- */
+.titre-or {
+  background: linear-gradient(100deg, var(--or-fonce) 10%, var(--or-clair) 45%, var(--or) 70%, var(--or-fonce) 95%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.15;
+  margin: 0.4rem 0 1rem;
+}
+.sur-titre {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 0.75rem;
+  color: var(--or);
+  margin: 0 0 0.3rem;
+}
+.texte-2 { color: var(--texte-2); }
+.carte {
+  background: linear-gradient(160deg, #101016, #0b0b10);
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 0.6rem 0;
+  box-shadow: 0 0 0 rgba(212, 175, 55, 0);
+}
+.lien-discret { color: var(--texte-2); font-size: 0.85rem; }
+.action-centre { text-align: center; margin: 1.4rem 0; }
+.pied {
+  margin-top: 2.5rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.2);
+  color: var(--texte-2);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* ---- Boutons -------------------------------------------------------------- */
+.bouton-or {
+  display: inline-block;
+  background: linear-gradient(120deg, var(--or-fonce), var(--or) 45%, var(--or-clair) 60%, var(--or));
+  color: #14100a;
+  font-family: Montserrat, sans-serif;
+  font-weight: 600;
+  border: none;
+  border-radius: 999px;
+  padding: 0.85rem 2rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform var(--vitesse) var(--easing), box-shadow 250ms var(--easing);
+}
+.bouton-or:hover, .bouton-or:active {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(212, 175, 55, 0.35);
+}
+.bouton-or:focus-visible { outline: 2px solid var(--or-clair); outline-offset: 3px; }
+
+/* ---- Messages ------------------------------------------------------------- */
+.message {
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.9rem;
+}
+.message.success { border-color: rgba(212, 175, 55, 0.8); color: var(--or-clair); }
+.message.error { border-color: rgba(220, 80, 80, 0.7); color: #ffb3b3; }
+
+/* ---- Intro ÉLITE ----------------------------------------------------------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.2rem;
+  background: var(--fond);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.intro.visible { opacity: 1; visibility: visible; pointer-events: auto; transition: opacity 400ms var(--easing); }
+.intro.fermee { opacity: 0; visibility: hidden; transition: opacity 400ms var(--easing); }
+.intro-lettres { display: flex; gap: 0.2rem; font-family: Lora, Georgia, serif; font-size: clamp(2.6rem, 14vw, 5rem); font-weight: 700; }
+.intro-lettre {
+  color: var(--or-clair);
+  opacity: 0;
+  transform: translateY(24px);
+  animation: lettre-apparait 500ms var(--easing) forwards;
+  animation-delay: var(--delai-lettre, 0ms);
+}
+@keyframes lettre-apparait { to { opacity: 1; transform: translateY(0); } }
+.intro-trait {
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--or), var(--or-clair), transparent);
+  animation: trait-dore 900ms var(--easing) 500ms forwards;
+}
+@keyframes trait-dore { to { width: min(16rem, 70vw); } }
+
+/* ---- Accueil : cascade des catégories -------------------------------------- */
+.cascade { list-style: none; padding: 0; margin: 1rem 0; }
+.cascade-item { display: flex; gap: 0.9rem; align-items: flex-start; }
+.cascade-item.carte { opacity: 0; transform: translateY(30px); animation: cascade 500ms var(--easing) forwards; animation-delay: var(--delai, 0ms); }
+@keyframes cascade { to { opacity: 1; transform: translateY(0); } }
+.carte-rang {
+  flex: none;
+  width: 1.9rem; height: 1.9rem;
+  display: grid; place-items: center;
+  border: 1px solid var(--or);
+  border-radius: 50%;
+  color: var(--or-clair);
+  font-family: Lora, Georgia, serif;
+}
+.carte-titre { margin: 0.15rem 0; font-weight: 600; }
+.carte-titre + .texte-2 { margin: 0.1rem 0 0; font-size: 0.85rem; }
+
+/* ---- Compte à rebours ------------------------------------------------------- */
+.compte-a-rebours { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; margin: 0.6rem 0 1.4rem; }
+.cadran {
+  font-family: Lora, Georgia, serif;
+  font-size: clamp(2.2rem, 12vw, 3.6rem);
+  color: var(--or-clair);
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+}
+.cadran .bascule { display: inline-block; animation: bascule-chiffre 250ms var(--easing); }
+@keyframes bascule-chiffre {
+  0% { transform: translateY(-40%); opacity: 0.2; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+/* ---- Cadenas (votes clos) ---------------------------------------------------- */
+.cadenas { position: relative; width: 84px; height: 84px; margin: 1.5rem auto 0.6rem; }
+.cadenas-anse {
+  position: absolute;
+  top: 0; left: 50%;
+  width: 46px; height: 46px;
+  border: 5px solid var(--or);
+  border-bottom: none;
+  border-radius: 24px 24px 0 0;
+  transform: translateX(-50%) translateY(-18px);
+  animation: anse-ferme 500ms var(--easing) 200ms forwards;
+}
+@keyframes anse-ferme { to { transform: translateX(-50%) translateY(0); } }
+.cadenas-corps {
+  position: absolute;
+  bottom: 0; left: 50%;
+  width: 76px; height: 56px;
+  background: linear-gradient(160deg, var(--or-fonce), var(--or) 55%, var(--or-clair));
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+.cadenas-corps::after {
+  content: "";
+  position: absolute;
+  top: 20px; left: 50%;
+  width: 10px; height: 18px;
+  border-radius: 6px;
+  background: #14100a;
+  transform: translateX(-50%);
+}
+
+/* ---- Connexion : invitation VIP --------------------------------------------- */
+.carte-vip { padding: 1.5rem 1.25rem; position: relative; overflow: hidden; }
+.carte-vip::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(120deg, transparent 20%, var(--or-clair) 50%, transparent 80%);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: lueur-bordure 600ms var(--easing) 1;
+  pointer-events: none;
+}
+@keyframes lueur-bordure { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+.carte-vip input {
+  width: 100%;
+  background: #0b0b10;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 10px;
+  color: var(--texte);
+  padding: 0.7rem 0.9rem;
+  font-size: 1rem;
+  transition: border-color var(--vitesse) var(--easing), transform var(--vitesse) var(--easing);
+}
+.carte-vip input:focus { border-color: var(--or-clair); outline: none; }
+.carte-vip label { display: block; margin: 0.7rem 0 0.3rem; color: var(--or); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.12em; }
+.erreur-texte { display: block; color: #ffb3b3; font-size: 0.85rem; margin-top: 0.25rem; }
+/* Tremblement léger en cas d'erreur (300 ms) */
+.carte-vip.tremble { animation: tremble 300ms var(--easing); }
+@keyframes tremble {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  50% { transform: translateX(5px); }
+  75% { transform: translateX(-3px); }
+}
+.carte-vip input.erreur { border-color: rgba(220, 80, 80, 0.8); }
+
+/* ---- Vote : étapes et grille de nominés -------------------------------------- */
+.etapes-libelle { margin: 0 0 0.4rem; color: var(--or-clair); font-size: 0.9rem; letter-spacing: 0.08em; }
+.barre-progression, .barre-resultat {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.15);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  overflow: hidden;
+}
+.barre-remplie {
+  display: block;
+  height: 100%;
+  width: var(--progression, 0%);
+  background: linear-gradient(90deg, var(--or-fonce), var(--or), var(--or-clair));
+  transform-origin: left;
+  animation: remplir 600ms var(--easing) forwards;
+}
+@keyframes remplir { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.grille-nomines { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; margin: 1.1rem 0; }
+.nommine {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  text-align: center;
+  cursor: pointer;
+  transition: transform var(--vitesse) var(--easing), box-shadow 250ms var(--easing), border-color var(--vitesse) var(--easing), opacity 250ms var(--easing);
+}
+.nommine:hover, .nommine:has(input:focus-visible) { transform: translateY(-6px); box-shadow: 0 10px 30px rgba(212, 175, 55, 0.35); }
+.nommine input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.nommine-photo { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(212, 175, 55, 0.5); }
+.nommine-initiale {
+  width: 96px; height: 96px;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  border: 2px solid var(--or);
+  background: radial-gradient(circle at 30% 25%, rgba(246, 231, 168, 0.25), rgba(138, 109, 26, 0.15));
+  color: var(--or-clair);
+  font-family: Lora, Georgia, serif;
+  font-size: 2.4rem;
+}
+.nommine-initiale.petit { width: 48px; height: 48px; font-size: 1.2rem; }
+.nommine-nom { font-weight: 600; }
+.nommine .texte-2 { font-size: 0.78rem; }
+.nommine-etoile {
+  position: absolute;
+  top: 8px; right: 10px;
+  color: var(--or-clair);
+  font-size: 1rem;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--vitesse) var(--easing), transform var(--vitesse) var(--easing);
+}
+/* Sélection : bordure or pleine, étoile visible, autres cartes assombries */
+.nommine:has(input:checked) { border-color: var(--or); box-shadow: 0 0 0 1px var(--or), 0 8px 26px rgba(212, 175, 55, 0.3); }
+.nommine:has(input:checked) .nommine-etoile { opacity: 1; transform: scale(1); }
+.grille-nomines:has(input:checked) .nommine:not(:has(input:checked)) { opacity: 0.45; }
+
+/* ---- Appui long : bouton rond à anneau ---------------------------------------- */
+.bouton-appui {
+  position: relative;
+  display: none;
+  margin: 0 auto;
+  width: 92px; height: 92px;
+  border-radius: 50%;
+  border: 3px solid var(--or);
+  background: #0b0b10;
+  color: var(--or-clair);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.bouton-appui .appui-rempli {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--or-clair), var(--or) 60%, var(--or-fonce));
+  transform: scale(0);
+  transform-origin: center;
+  transition: transform 1000ms linear;
+}
+.bouton-appui.remplir .appui-rempli { transform: scale(1); }
+.bouton-appui .appui-libelle { position: relative; z-index: 1; padding: 0 0.5rem; }
+
+/* ---- Confirmation de vote -------------------------------------------------------- */
+.confirmation { text-align: center; padding: 2rem 0; }
+.confirmation-cercle {
+  position: relative;
+  width: 110px; height: 110px;
+  margin: 0 auto 1.2rem;
+  border-radius: 50%;
+  border: 3px solid var(--or);
+  display: grid; place-items: center;
+  animation: cercle-apparait 500ms var(--easing) forwards;
+  opacity: 0;
+  transform: scale(0.7);
+}
+@keyframes cercle-apparait { to { opacity: 1; transform: scale(1); } }
+.confirmation-coche {
+  color: var(--or-clair);
+  font-size: 3rem;
+  font-family: Lora, Georgia, serif;
+  opacity: 0;
+  transform: translateY(10px) scale(0.6);
+  animation: coche-dore 400ms var(--easing) 350ms forwards;
+}
+@keyframes coche-dore { to { opacity: 1; transform: translateY(0) scale(1); } }
+.etincelle {
+  position: absolute;
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--or-clair);
+  opacity: 0;
+}
+.e1 { top: -6px; left: 24%; animation: etincelle 600ms var(--easing) 500ms forwards; }
+.e2 { bottom: -8px; left: 68%; animation: etincelle 600ms var(--easing) 650ms forwards; }
+.e3 { top: 40%; right: -10px; width: 4px; height: 4px; animation: etincelle 600ms var(--easing) 800ms forwards; }
+@keyframes etincelle {
+  0% { opacity: 0; transform: translateY(0) scale(0.4); }
+  40% { opacity: 0.9; }
+  100% { opacity: 0; transform: translateY(-16px) scale(1); }
+}
+.etoile-fin { display: block; font-size: 2rem; color: var(--or); animation: coche-dore 500ms var(--easing) forwards; }
+
+/* ---- Résultats : barres dorées ------------------------------------------------------ */
+.liste-resultats { list-style: none; padding: 0; margin: 1rem 0; }
+.resultat { margin-bottom: 1.2rem; }
+.resultat-entete { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }
+.resultat-entete img { border-radius: 50%; border: 1px solid rgba(212, 175, 55, 0.5); }
+.resultat-nom { flex: 1; font-weight: 600; }
+.resultat-score { color: var(--or-clair); font-variant-numeric: tabular-nums; }
+
+/* ---- Accessibilité et réductions ----------------------------------------------------- */
+@media (min-width: 600px) {
+  .conteneur { padding: 2rem 1.25rem; }
+  .nommine { padding: 1.2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .particules, .intro { display: none; }
+  .bouton-appui { display: none !important; }
+  [data-bouton-classique] { display: inline-block !important; }
+  .barre-remplie { animation: none; }
+  .nommine:hover, .bouton-or:hover { transform: none; }
+}

@@ -1,0 +1,27 @@
+{% extends "vote/base.html" %}
+{% block titre %}Résultats — {{ category.title }}{% endblock %}
+{% block contenu %}
+<article>
+  <h1 class="titre-or">{{ category.title }}</h1>
+  <p class="texte-2">{{ total }} vote{{ total|pluralize }} exprimé{{ total|pluralize }}.</p>
+  <ol class="liste-resultats">
+    {% for ligne in lignes %}
+      <li class="resultat">
+        <div class="resultat-entete">
+          {% if ligne.nominee.photo %}
+            <img src="{{ ligne.nominee.photo.url }}" alt="{{ ligne.nominee.name }}" width="48" height="48" loading="lazy">
+          {% else %}
+            <span class="nommine-initiale petit" aria-hidden="true">{{ ligne.nominee.name|slice:":1" }}</span>
+          {% endif %}
+          <span class="resultat-nom">{{ ligne.nominee.name }}</span>
+          <span class="resultat-score" data-pourcent="{{ ligne.pourcentage }}">{{ ligne.pourcentage }} %</span>
+        </div>
+        <div class="barre-resultat" role="img" aria-label="{{ ligne.pourcentage }} pour cent des votes">
+          <span class="barre-remplie" style="--progression: {{ ligne.pourcentage }}%"></span>
+        </div>
+        <p class="texte-2">{{ ligne.votes }} vote{{ ligne.votes|pluralize }}</p>
+      </li>
+    {% endfor %}
+  </ol>
+</article>
+{% endblock %}
