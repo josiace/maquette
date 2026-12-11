@@ -74,6 +74,7 @@ Variables d'environnement (minimum pour tester) :
 
 | Clé | Valeur |
 | --- | --- |
+| `PYTHON_VERSION` | `3.12.14` (Render utilise une version par défaut plus récente, non testée ici) |
 | `SECRET_KEY` | bouton **Generate value** de Render |
 | `DEBUG` | `False` |
 | `DEMO_SEED` | `1` (données de démo + admin `admin / elite-demo-2025` créés au démarrage ; retirer pour la vraie promotion) |
