@@ -5,9 +5,11 @@ services:
   - type: web
     name: elite-vote
     runtime: python
-    plan: starter
+    plan: free
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
-    startCommand: gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 30
+    # Plan gratuit : 512 Mo RAM et mise en veille après inactivité, donc
+    # 1 seul worker avec quelques threads pour absorber les rafales de votes.
+    startCommand: gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
     healthCheckPath: /health/
     envVars:
       - key: PYTHON_VERSION

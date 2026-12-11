@@ -52,6 +52,13 @@ python manage.py runserver
 3. Le domaine `*.onrender.com` est ajouté automatiquement à `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` via la variable `RENDER_EXTERNAL_HOSTNAME` fournie par Render (rendre inutile toute config pour un domaine personnalisé : définir `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` explicitement).
 4. Après le premier déploiement, créer l'administrateur via **Render Shell** : `python manage.py createsuperuser`.
 
+### Spécificités du plan gratuit Render
+
+- Le service **s'endort après ~15 min d'inactivité** : la première visite après une pause met ~1 min (démarrage à froid). Le jour du vote, ouvrez et gardez une page ouverte (par exemple l'écran `/gala/` ou l'accueil actualisée) pour maintenir le service éveillé.
+- **512 Mo de RAM** : gunicorn est configuré avec 1 worker + 4 threads (largement suffisant pour ~450 étudiants qui votent à tour de rôle).
+- Le disque est **éphémère** : `CLOUDINARY_URL` reste obligatoire pour les photos ; la base doit être Neon (`DATABASE_URL`), jamais SQLite.
+- Neon (gratuit) met aussi sa base en veille après ~5 min : la première requête après une pause peut prendre 1-2 s de plus, c'est normal.
+
 ## Fonctionnement
 
 - Connexion étudiant : téléphone (+223XXXXXXXX) + code d'accès à 8 caractères (aucun compte Django).
