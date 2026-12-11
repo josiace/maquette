@@ -1,0 +1,32 @@
+{% extends "vote/base.html" %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block titre %}{{ titre }} — Écran gala{% endblock %}
+{% block classe_body %}gala{% endblock %}
+{% block contenu %}
+<header class="gala-entete">
+  <p class="sur-titre">Catégorie {{ numero }} / {{ total_categories }} · {% if kind == "poll" %}Sondage{% else %}Prix{% endif %}</p>
+  <h1 class="titre-or">{{ titre }}</h1>
+  <p class="texte-2">{{ total }} vote{{ total|pluralize }} exprimé{{ total|pluralize }}</p>
+</header>
+
+<section class="gala-resultats" data-gala data-categorie-id="{{ category.pk }}">
+  {% for ligne in lignes %}
+    <div class="gala-ligne{% if forloop.first and total > 0 %} vainqueur{% endif %}" data-nominee-id="{{ ligne.id }}">
+      <span class="gala-rang" aria-hidden="true">{% if forloop.first and total > 0 %}★{% else %}{{ forloop.counter }}{% endif %}</span>
+      <div class="gala-info">
+        <p class="gala-nom">{{ ligne.nom }}</p>
+        <div class="barre-resultat"><span class="barre-remplie" style="--progression: {{ ligne.pourcentage }}%"></span></div>
+      </div>
+      <p class="gala-score"><span data-votes>{{ ligne.votes }}</span> <span data-pourcent>{{ ligne.pourcentage }} %</span></p>
+    </div>
+  {% empty %}
+    <p class="texte-2">Aucun bulletin pour le moment.</p>
+  {% endfor %}
+</section>
+
+<nav class="gala-navigation">
+  {% if precedente %}<a class="lien-discret" href="{% url 'vote:gala_categorie' precedente.pk %}">← {{ precedente.title }}</a>{% endif %}
+  <a class="lien-discret" href="{% url 'vote:gala' %}">Toutes les catégories</a>
+  {% if suivante %}<a class="lien-discret" href="{% url 'vote:gala_categorie' suivante.pk %}">{{ suivante.title }} →</a>{% endif %}
+</nav>
+{% endblock %}

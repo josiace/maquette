@@ -1,8 +1,8 @@
-"""Vues côté étudiant : connexion, vote, résultats, et vue staff de résultats."""
+"""Vues côté étudiant : connexion, vote, résultats, écran gala, vue staff."""
 import hashlib
 
 from django.contrib import messages
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods
@@ -236,3 +236,75 @@ def resultat_staff(request, pk):
         "vote/resultat_staff.html",
         {"category": category, "total": total, "lignes": lignes},
     )
+
+
+# --- Écran gala (étape 3) ---------------------------------------------------
+
+def _redirection_gala(request):
+    """Redirige vers la connexion admin si l'utilisateur n'est pas du staff."""
+    if not request.user.is_staff:
+        return redirect(reverse("admin:login"))
+    return None
+
+
+def gala(request):
+    """Tableau de bord gala : liste des catégories et de leur statut."""
+    blocage = _redirection_gala(request)
+    if blocage:
+        return blocage
+    categories = list(Category.objects.order_by("position", "id"))
+    return render(request, "vote/gala.html", {"categories": categories})
+
+
+def _donnees_gala(category: Category):
+    """Résultats d'une catégorie révélée, formatés pour l'écran gala."""
+    total, lignes = services.resultats_categorie(category)
+    return {
+        "titre": category.title,
+        "kind": category.kind,
+        "total": total,
+        "lignes": [
+            {
+                "id": ligne["nominee"].id,
+                "nom": ligne["nominee"].name,
+                "photo": ligne["nominee"].photo.url if ligne["nominee"].photo else None,
+                "votes": ligne["votes"],
+                "pourcentage": ligne["pourcentage"],
+            }
+            for ligne in lignes
+        ],
+    }
+
+
+def gala_categorie(request, pk):
+    """Grand écran de cérémonie : résultats d'une catégorie révélée, plein écran."""
+    blocage = _redirection_gala(request)
+    if blocage:
+        return blocage
+    category = get_object_or_404(Category, pk=pk)
+    if category.status != "revealed":
+        raise Http404("Résultats non révélés.")
+    revelees = list(Category.objects.filter(status="revealed").order_by("position", "id"))
+    index = revelees.index(category)
+    contexte = _donnees_gala(category)
+    contexte.update(
+        {
+            "category": category,
+            "precedente": revelees[index - 1] if index > 0 else None,
+            "suivante": revelees[index + 1] if index + 1 < len(revelees) else None,
+            "numero": index + 1,
+            "total_categories": len(revelees),
+        }
+    )
+    return render(request, "vote/gala_categorie.html", contexte)
+
+
+def gala_data(request, pk):
+    """JSON d'auto-rafraîchissement de l'écran gala (résultats révélés only)."""
+    blocage = _redirection_gala(request)
+    if blocage:
+        return JsonResponse({"erreur": "accès réservé au staff"}, status=403)
+    category = get_object_or_404(Category, pk=pk)
+    if category.status != "revealed":
+        return JsonResponse({"erreur": "non révélée"}, status=404)
+    return JsonResponse(_donnees_gala(category))

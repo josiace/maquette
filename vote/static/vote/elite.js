@@ -102,6 +102,47 @@
     boutonClassique.hidden = true;
   }
 
+  /* ---- Écran gala : auto-rafraîchissement des résultats révélés ---- */
+  var gala = document.querySelector("[data-gala]");
+  if (gala) {
+    var categorieId = gala.getAttribute("data-categorie-id");
+    var maj = function () {
+      window.fetch("/gala/" + categorieId + "/data/", { credentials: "same-origin" })
+        .then(function (reponse) { return reponse.ok ? reponse.json() : null; })
+        .then(function (donnees) {
+          if (!donnees || !donnees.lignes) { return; }
+          // Mise à jour en place des lignes existantes (pas de recréation,
+          // pour garder les transitions fluides).
+          donnees.lignes.forEach(function (ligne, rang) {
+            var element = gala.querySelector('[data-nominee-id="' + ligne.id + '"]');
+            if (!element) {
+              element = document.createElement("div");
+              element.className = "gala-ligne";
+              element.setAttribute("data-nominee-id", ligne.id);
+              element.innerHTML =
+                "<span class='gala-rang' aria-hidden='true'></span>" +
+                "<div class='gala-info'><p class='gala-nom'></p>" +
+                "<div class='barre-resultat'><span class='barre-remplie'></span></div></div>" +
+                "<p class='gala-score'><span data-votes></span> <span data-pourcent></span></p>";
+              gala.appendChild(element);
+            }
+            element.querySelector(".gala-nom").textContent = ligne.nom;
+            element.querySelector("[data-votes]").textContent = ligne.votes;
+            element.querySelector("[data-pourcent]").textContent = ligne.pourcentage + " %";
+            element.querySelector(".barre-remplie").style.setProperty("--progression", ligne.pourcentage + "%");
+            var vainqueur = rang === 0 && donnees.total > 0;
+            element.classList.toggle("vainqueur", vainqueur);
+            element.querySelector(".gala-rang").textContent = vainqueur ? "★" : String(rang + 1);
+            gala.appendChild(element); /* repositionne selon le classement */
+          });
+          var entete = document.querySelector(".gala-entete .texte-2");
+          if (entete) { entete.textContent = donnees.total + " votes exprimés"; }
+        })
+        .catch(function () { /* réseau indisponible : nouvel essai au tick suivant */ });
+    };
+    window.setInterval(maj, 5000);
+  }
+
   /* ---- Résultats : pourcentages animés (comptage) ---- */
   document.querySelectorAll("[data-pourcent]").forEach(function (element) {
     var cible = parseFloat(element.getAttribute("data-pourcent")) || 0;

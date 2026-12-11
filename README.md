@@ -22,6 +22,19 @@ Sans `DATABASE_URL`, une base SQLite locale est créée automatiquement. En prod
 python manage.py test
 ```
 
+## Test rapide (aucune variable d'environnement à définir)
+
+```bash
+python manage.py migrate
+python manage.py seed_demo --votes-fictifs
+python manage.py runserver
+```
+
+`seed_demo` crée tout : 20 étudiants fictifs, 3 prix + 1 sondage, un superuser de démonstration **admin / elite-demo-2025** (tests uniquement), et avec `--votes-fictifs` il ouvre les catégories, simule les votes, révèle 2 prix et programme la clôture dans 2 h. Ensuite :
+
+- `http://127.0.0.1:8000/` : accueil (votes ouverts, compte à rebours, catégories)
+- `/admin/` puis `/gala/` : écran gala (grand affichage des résultats révélés, auto-rafraîchi toutes les 5 s)
+
 ## Production
 
 - `DEBUG=False`, `SECRET_KEY`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` définis dans l'environnement.

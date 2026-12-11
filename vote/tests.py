@@ -272,6 +272,80 @@ class FrontTests(TestCase):
         self.assertContains(reponse, "cadenas")
 
 
+class GalaTests(TestCase):
+    """Écran gala : accès staff, révélation obligatoire, auto-rafraîchissement."""
+
+    def setUp(self):
+        cache.clear()
+        self.student = Student.objects.create(
+            full_name="Aminata Traoré", phone=normaliser_telephone("76123456")
+        )
+        self.category = Category.objects.create(title="Prix A", status="open")
+        self.nominee = Nominee.objects.create(category=self.category, name="Boubacar Sidibé")
+        enregistrer_vote(self.student, self.category, self.nominee)
+        self.category.status = "revealed"
+        self.category.save(update_fields=["status"])
+
+    def test_acces_reserve_au_staff(self):
+        reponse = self.client.get(reverse("vote:gala"))
+        self.assertRedirects(reponse, reverse("admin:login"))
+        reponse = self.client.get(reverse("vote:gala_categorie", args=[self.category.pk]))
+        self.assertRedirects(reponse, reverse("admin:login"))
+        reponse = self.client.get(reverse("vote:gala_data", args=[self.category.pk]))
+        self.assertEqual(reponse.status_code, 403)
+
+    def test_gala_categorie_revelee_seulement(self):
+        User.objects.create_superuser("admin", "a@a.com", "motdepasse")
+        self.client.force_login(User.objects.get(username="admin"))
+        reponse = self.client.get(reverse("vote:gala_categorie", args=[self.category.pk]))
+        self.assertEqual(reponse.status_code, 200)
+        self.assertContains(reponse, "Prix A")
+        self.assertContains(reponse, "Boubacar Sidibé")
+        self.assertContains(reponse, "gala-ligne vainqueur")
+        # Catégorie non révélée : 404, jamais de résultats.
+        fermee = Category.objects.create(title="Prix B", status="closed")
+        Nominee.objects.create(category=fermee, name="Quelqu'un")
+        reponse = self.client.get(reverse("vote:gala_categorie", args=[fermee.pk]))
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_gala_data_json(self):
+        User.objects.create_superuser("admin", "a@a.com", "motdepasse")
+        self.client.force_login(User.objects.get(username="admin"))
+        reponse = self.client.get(reverse("vote:gala_data", args=[self.category.pk]))
+        self.assertEqual(reponse.status_code, 200)
+        donnees = reponse.json()
+        self.assertEqual(donnees["total"], 1)
+        self.assertEqual(donnees["lignes"][0]["nom"], "Boubacar Sidibé")
+        self.assertEqual(donnees["lignes"][0]["votes"], 1)
+        self.assertEqual(donnees["lignes"][0]["pourcentage"], 100.0)
+
+    def test_seed_demo_admin_et_votes_fictifs(self):
+        from django.core.management import call_command
+
+        from vote.management.commands.seed_demo import ADMIN_PASSWORD
+
+        call_command("seed_demo", votes_fictifs=True, verbosity=0)
+        # Superuser prêt sans aucune action manuelle.
+        self.assertTrue(User.objects.filter(username="admin", is_superuser=True).exists())
+        self.assertTrue(User.objects.get(username="admin").check_password(ADMIN_PASSWORD))
+        # Deux prix révélés, sondage ouvert, bulletins présents.
+        self.assertEqual(
+            Category.objects.filter(
+                title__in=[
+                    "Étudiant·e de l'année",
+                    "Meilleur·elle esprit d'équipe",
+                    "Prix de la créativité",
+                ],
+                status="revealed",
+            ).count(),
+            2,
+        )
+        self.assertEqual(
+            Category.objects.filter(kind="poll", status="open", show_live_results=True).count(), 1
+        )
+        self.assertGreater(Ballot.objects.count(), 0)
+
+
 class AdminTests(TestCase):
     def setUp(self):
         cache.clear()

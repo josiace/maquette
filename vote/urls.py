@@ -16,4 +16,7 @@ urlpatterns = [
     path("merci/", views.vote_confirme, name="vote_confirme"),
     path("resultats/<int:pk>/", views.resultats, name="resultats"),
     path("staff/resultats/<int:pk>/", views.resultat_staff, name="resultat_staff"),
+    path("gala/", views.gala, name="gala"),
+    path("gala/<int:pk>/", views.gala_categorie, name="gala_categorie"),
+    path("gala/<int:pk>/data/", views.gala_data, name="gala_data"),
 ]
