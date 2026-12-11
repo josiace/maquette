@@ -1,4 +1,5 @@
 """Tests du site de vote : anonymat, règles de vote, limitation, import CSV."""
+import os
 import tempfile
 import uuid
 
@@ -344,6 +345,47 @@ class GalaTests(TestCase):
             Category.objects.filter(kind="poll", status="open", show_live_results=True).count(), 1
         )
         self.assertGreater(Ballot.objects.count(), 0)
+
+
+class EnsureSuperuserTests(TestCase):
+    """Création de l'admin de production via l'environnement (Render gratuit)."""
+
+    def call_avec_env(self, **env):
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        with mock.patch.dict(os.environ, env, clear=False):
+            call_command("ensure_superuser", verbosity=0)
+
+    def test_cree_le_superuser_depuis_lenvironnement(self):
+        self.call_avec_env(
+            DJANGO_SUPERUSER_USERNAME="adminprod",
+            DJANGO_SUPERUSER_EMAIL="admin@elite.ml",
+            DJANGO_SUPERUSER_PASSWORD="mot-de-passe-long-et-unique",
+        )
+        admin = User.objects.get(username="adminprod")
+        self.assertTrue(admin.is_superuser)
+        self.assertTrue(admin.check_password("mot-de-passe-long-et-unique"))
+
+    def test_idempotent_et_mdp_jamais_ecrase(self):
+        User.objects.create_superuser("adminprod", "a@elite.ml", "ancien-mot-de-passe")
+        self.call_avec_env(
+            DJANGO_SUPERUSER_USERNAME="adminprod",
+            DJANGO_SUPERUSER_PASSWORD="nouveau-mot-de-passe",
+        )
+        # Un seul compte, mot de passe d'origine conservé.
+        self.assertEqual(User.objects.filter(username="adminprod").count(), 1)
+        self.assertTrue(User.objects.get(username="adminprod").check_password("ancien-mot-de-passe"))
+
+    def test_sans_variables_aucun_compte_cree(self):
+        from unittest import mock
+
+        from django.core.management import call_command
+
+        with mock.patch.dict(os.environ, {}, clear=True):
+            call_command("ensure_superuser", verbosity=0)
+        self.assertEqual(User.objects.count(), 0)
 
 
 class AdminTests(TestCase):
