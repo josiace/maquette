@@ -41,9 +41,50 @@ python manage.py runserver
 - Gunicorn + whitenoise : `gunicorn elite.wsgi:application`.
 - Cookies de session et CSRF en `Secure` / `HttpOnly` automatiquement quand `DEBUG=False`.
 
-## Déploiement sur Render
+## Déploiement sur Render — méthode 0 (dashboard manuel)
 
-1. Pousser cette branche, puis sur Render : **New + → Blueprint**, choisir le dépôt — le fichier `render.yaml` préconfigure le service (gunicorn, `collectstatic`, `migrate`, health check `/health/`).
+Création du service à la main dans le dashboard Render, sans blueprint :
+
+1. Pousser ce dépôt sur GitHub (branche `main`).
+2. Sur Render : **New + → Web Service**, connecter le dépôt GitHub, remplir les champs ci-dessous.
+
+Champs du dashboard :
+
+- **Name** : `elite-vote` (au choix)
+- **Language / Runtime** : `Python 3`
+- **Branch** : `main`
+- **Region** : au choix (le plus proche, ex. `Frankfurt`)
+- **Instance Type** : `Free`
+- **Build Command** :
+
+  ```
+  pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate
+  ```
+
+- **Start Command** :
+
+  ```
+  python manage.py ensure_superuser && python manage.py demo_seed && gunicorn elite.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 30
+  ```
+
+- **Health Check Path** : `/health/`
+- **Auto-Deploy** : `Yes` (déploie automatiquement à chaque push sur `main`)
+
+Variables d'environnement (minimum pour tester) :
+
+| Clé | Valeur |
+| --- | --- |
+| `SECRET_KEY` | bouton **Generate value** de Render |
+| `DEBUG` | `False` |
+| `DEMO_SEED` | `1` (données de démo + admin `admin / elite-demo-2025` créés au démarrage ; retirer pour la vraie promotion) |
+
+Rien d'autre à définir : le domaine `*.onrender.com` est ajouté automatiquement à `ALLOWED_HOSTS` et `CSRF_TRUSTED_ORIGINS` grâce à la variable `RENDER_EXTERNAL_HOSTNAME` fournie par Render, et la base SQLite du service suffit pour une démo.
+
+Pour la mise en production réelle, ajouter ensuite : `DATABASE_URL` (Neon, avec `?sslmode=require`), `CLOUDINARY_URL` (photos persistantes), `SITE_URL` (`https://<nom-du-service>.onrender.com`, utilisé dans les messages WhatsApp) et `DJANGO_SUPERUSER_USERNAME` / `DJANGO_SUPERUSER_EMAIL` / `DJANGO_SUPERUSER_PASSWORD` (administrateur créé au démarrage, pas de Shell en gratuit).
+
+### Blueprint (alternative)
+
+1. Sur Render : **New + → Blueprint**, choisir le dépôt — le fichier `render.yaml` préconfigure le service (gunicorn, `collectstatic`, `migrate`, health check `/health/`).
 2. Renseigner les variables demandées :
    - `DATABASE_URL` : chaîne Neon avec `?sslmode=require`
    - `CLOUDINARY_URL` : `cloudinary://<key>:<secret>@<cloud>` (obligatoire en prod, sinon les photos ne survivront pas au disque éphémère)
